@@ -14,3 +14,7 @@ venv/
 
 # Vite local dev cache
 node_modules/.vite/
+
+# Dependencies and generated build files
+node_modules/
+dist/

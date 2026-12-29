@@ -8,7 +8,6 @@ import {
 } from 'lucide-react';
 import { useClinic } from '../context/ClinicContext';
 import {
-  CLINIC_TODAY,
   DEPARTMENTS,
   STANDARD_TIME_SLOTS,
 } from '../data/mockClinicData';
@@ -17,7 +16,9 @@ import {
   formatDisplayDate,
   formatShortDate,
   formatTime12h,
+  getClinicTodayIST,
   getDayShortName,
+  isSlotInPastIST,
 } from '../utils/clinicHelpers';
 import AvatarWithFallback from '../components/ui/AvatarWithFallback';
 import StatusBadge from '../components/ui/StatusBadge';
@@ -26,15 +27,17 @@ import EmptyState from '../components/ui/EmptyState';
 export default function AppointmentCalendar() {
   const navigate = useNavigate();
   const {
+    clinicToday,
     doctors,
     patients,
     appointments,
     openAppointmentDrawer,
     setBookingContext,
   } = useClinic();
+  const todayDate = clinicToday || getClinicTodayIST();
 
   const [viewMode, setViewMode] = useState('day'); // 'day' | 'week'
-  const [selectedDate, setSelectedDate] = useState(CLINIC_TODAY);
+  const [selectedDate, setSelectedDate] = useState(todayDate);
   const [deptFilter, setDeptFilter] = useState('All');
   const [doctorFilter, setDoctorFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
@@ -113,7 +116,7 @@ export default function AppointmentCalendar() {
       date,
       time,
     });
-    navigate('/book');
+    navigate('/admin/book');
   };
 
   const mobileAgendaAppointments = useMemo(() => {
@@ -190,7 +193,7 @@ export default function AppointmentCalendar() {
 
           <button
             type="button"
-            onClick={() => setSelectedDate(CLINIC_TODAY)}
+            onClick={() => setSelectedDate(todayDate)}
             className="px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold text-[#172B3A] hover:bg-[#F7FAFA]"
           >
             Today
@@ -277,7 +280,7 @@ export default function AppointmentCalendar() {
             type="button"
             onClick={() => {
               setBookingContext({ date: selectedDate });
-              navigate('/book');
+              navigate('/admin/book');
             }}
             className="inline-flex items-center gap-1 text-xs font-semibold text-[#0D9488]"
           >
@@ -350,7 +353,7 @@ export default function AppointmentCalendar() {
                       >
                         <button
                           type="button"
-                          onClick={() => navigate(`/doctors/${doc.id}`)}
+                          onClick={() => navigate(`/admin/doctors/${doc.id}`)}
                           className="flex items-center gap-2.5 text-left group"
                         >
                           <AvatarWithFallback src={doc.photo} name={doc.name} size="sm" />
@@ -405,12 +408,21 @@ export default function AppointmentCalendar() {
                           );
                         }
 
+                        const pastSlot = isSlotInPastIST(selectedDate, slot);
                         return (
                           <td
                             key={`${doc.id}-${slot}`}
                             className="p-2 border-r border-slate-100 last:border-r-0"
                           >
-                            {doc.available ? (
+                            {!doc.available ? (
+                              <div className="w-full py-2.5 px-2 rounded-xl bg-slate-50 text-[10px] text-center text-slate-400">
+                                Off Roster
+                              </div>
+                            ) : pastSlot ? (
+                              <div className="w-full py-2.5 px-2 rounded-xl bg-slate-50 text-[10px] text-center text-slate-400">
+                                Past Slot
+                              </div>
+                            ) : (
                               <button
                                 type="button"
                                 onClick={() => handleOpenSlotClick(doc, selectedDate, slot)}
@@ -422,10 +434,6 @@ export default function AppointmentCalendar() {
                                   Available
                                 </span>
                               </button>
-                            ) : (
-                              <div className="w-full py-2.5 px-2 rounded-xl bg-slate-50 text-[10px] text-center text-slate-400">
-                                Off Roster
-                              </div>
                             )}
                           </td>
                         );
@@ -459,7 +467,7 @@ export default function AppointmentCalendar() {
                   })
                   .sort((a, b) => a.time.localeCompare(b.time));
 
-                const isToday = dateStr === CLINIC_TODAY;
+                const isToday = dateStr === todayDate;
 
                 return (
                   <div key={dateStr} className="p-3.5 min-h-[360px] flex flex-col">
@@ -524,7 +532,7 @@ export default function AppointmentCalendar() {
                           date: dateStr,
                           doctorId: doctorFilter !== 'All' ? doctorFilter : undefined,
                         });
-                        navigate('/book');
+                        navigate('/admin/book');
                       }}
                       className="mt-3 w-full py-1.5 rounded-xl border border-dashed border-[#E2E8F0] hover:border-[#0D9488] text-[11px] font-semibold text-[#64748B] hover:text-[#0D9488] transition-colors"
                     >

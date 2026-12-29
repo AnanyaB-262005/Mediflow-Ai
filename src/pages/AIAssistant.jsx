@@ -12,18 +12,24 @@ import {
 import { useClinic } from '../context/ClinicContext';
 import {
   CLINIC_POLICY_FAQS,
-  CLINIC_TODAY,
   STANDARD_TIME_SLOTS,
 } from '../data/mockClinicData';
-import { addDaysToDate, formatTime12h } from '../utils/clinicHelpers';
+import { clinicApi } from '../services/apiClient';
+import {
+  addDaysToDate,
+  formatTime12h,
+  getClinicTodayIST,
+} from '../utils/clinicHelpers';
 
 const SUGGESTED_PROMPTS = [
-  'Show available appointments tomorrow',
+  'How many appointments are scheduled today?',
+  'Which doctors are available tomorrow?',
+  'Show upcoming appointments',
+  'How many appointments were cancelled this week?',
+  'Which department has the highest appointment volume?',
+  "What is the clinic's working time?",
+  'What is the appointment cancellation policy?',
   'How can I reschedule an appointment?',
-  'Which doctors are available today?',
-  "Show today's cancelled appointments",
-  'What are the clinic timings?',
-  'Explain the cancellation policy',
 ];
 
 const CLINICAL_KEYWORDS = [
@@ -44,13 +50,17 @@ const CLINICAL_KEYWORDS = [
 export default function AIAssistant() {
   const navigate = useNavigate();
   const {
+    clinicToday,
     doctors,
     appointments,
     patients,
     hasSlotConflict,
     setBookingContext,
     openAppointmentDrawer,
+    backendStatus,
+    healthInfo,
   } = useClinic();
+  const todayDate = clinicToday || getClinicTodayIST();
 
   const [threads, setThreads] = useState([
     {
@@ -62,8 +72,8 @@ export default function AIAssistant() {
           id: 'init-1',
           role: 'assistant',
           title: 'MediFlow AI Administrative Copilot',
-          sourceType: 'Local Clinic State • Demo Mode',
-          text: `Hello! I can query live local clinic schedules for ${CLINIC_TODAY} and tomorrow, check doctor availability, surface cancelled appointments, and explain approved clinic policies.`,
+          sourceType: 'Grounded in Clinic DB & Policy',
+          text: `Hello! I can query live clinic schedules for ${todayDate} and tomorrow, check doctor availability, surface cancelled appointments, and explain approved clinic policies.`,
           slots: [],
         },
       ],
@@ -78,7 +88,7 @@ export default function AIAssistant() {
   const activeThread =
     threads.find((t) => t.id === activeThreadId) || threads[0];
 
-  const generateResponse = (queryText) => {
+  const generateLocalFallback = (queryText) => {
     const q = queryText.toLowerCase();
 
     if (CLINICAL_KEYWORDS.some((kw) => q.includes(kw))) {
@@ -91,7 +101,7 @@ export default function AIAssistant() {
     }
 
     if (q.includes('tomorrow') || q.includes('available appointment') || q.includes('open slot')) {
-      const tomorrow = addDaysToDate(CLINIC_TODAY, 1);
+      const tomorrow = addDaysToDate(todayDate, 1);
       const availDocs = doctors.filter((d) => d.available).slice(0, 2);
       const slots = [];
       availDocs.forEach((doc) => {
@@ -112,7 +122,7 @@ export default function AIAssistant() {
       return {
         title: `Open Slots Tomorrow (${tomorrow})`,
         sourceType: 'Local Clinic State',
-        text: `Found ${slots.length} sample open slots tomorrow across ${availDocs
+        text: `Found ${slots.length} open slots tomorrow across ${availDocs
           .map((d) => d.name)
           .join(' and ')}. Select any slot pill below to launch the guided booking wizard:`,
         slots,
@@ -133,17 +143,17 @@ export default function AIAssistant() {
             : ''
         }`,
         actionLabel: 'Open Doctors Directory',
-        onAction: () => navigate('/doctors'),
+        actionRoute: '/admin/doctors',
       };
     }
 
     if (q.includes('cancel') && (q.includes('today') || q.includes('show'))) {
       const cancelledToday = appointments.filter(
-        (a) => a.date === CLINIC_TODAY && a.status === 'Cancelled'
+        (a) => a.date === todayDate && a.status === 'Cancelled'
       );
       if (cancelledToday.length === 0) {
         return {
-          title: `Today's Cancelled Appointments (${CLINIC_TODAY})`,
+          title: `Today's Cancelled Appointments (${todayDate})`,
           sourceType: 'Local Clinic State',
           text: 'There are currently 0 cancelled appointments recorded for today.',
         };
@@ -158,7 +168,7 @@ export default function AIAssistant() {
           first.time
         )} (${first.department}).`,
         actionLabel: 'Inspect Appointment Drawer',
-        onAction: () => openAppointmentDrawer(first.id),
+        appointmentId: first.id,
       };
     }
 
@@ -166,39 +176,27 @@ export default function AIAssistant() {
       return {
         title: 'Rescheduling Workflow',
         sourceType: 'Approved Clinic Policy',
-        text: 'To reschedule: (1) Click any booked appointment on the Calendar, Overview queue, or History ledger to open the Appointment Detail Drawer, (2) Click "Reschedule", and (3) Pick a new date and open teal slot in the guided wizard. Conflict detection prevents double-booking automatically.',
+        text: 'To reschedule: (1) Click any booked appointment on the Calendar, Overview queue, or History ledger to open the Appointment Detail Drawer, (2) Click "Reschedule", and (3) Pick a new date and open teal slot in the guided wizard.',
         actionLabel: 'Open Appointment Calendar',
-        onAction: () => navigate('/calendar'),
+        actionRoute: '/admin/calendar',
       };
     }
 
     if (q.includes('timing') || q.includes('hour')) {
       const faq = CLINIC_POLICY_FAQS.find((f) => f.id === 'faq-timings');
-      return {
-        title: faq.title,
-        sourceType: 'Approved Clinic Policy',
-        text: faq.answer,
-      };
+      return { title: faq.title, sourceType: 'Approved Clinic Policy', text: faq.answer };
     }
 
     if (q.includes('policy') || q.includes('cancellation')) {
       const faq = CLINIC_POLICY_FAQS.find((f) => f.id === 'faq-cancellation');
-      return {
-        title: faq.title,
-        sourceType: 'Approved Clinic Policy',
-        text: faq.answer,
-      };
+      return { title: faq.title, sourceType: 'Approved Clinic Policy', text: faq.answer };
     }
 
     const fallbackFaq = CLINIC_POLICY_FAQS[3];
-    return {
-      title: fallbackFaq.title,
-      sourceType: 'Approved Clinic Policy',
-      text: fallbackFaq.answer,
-    };
+    return { title: fallbackFaq.title, sourceType: 'Approved Clinic Policy', text: fallbackFaq.answer };
   };
 
-  const handleSend = (overrideText) => {
+  const handleSend = async (overrideText) => {
     const text = (overrideText ?? input).trim();
     if (!text || isTyping) return;
 
@@ -219,24 +217,33 @@ export default function AIAssistant() {
     if (!overrideText) setInput('');
     setIsTyping(true);
 
-    setTimeout(() => {
-      const reply = generateResponse(text);
-      setThreads((prev) =>
-        prev.map((t) =>
-          t.id === targetId
-            ? {
-                ...t,
-                messages: [
-                  ...t.messages,
-                  { id: `a-${Date.now()}`, role: 'assistant', ...reply },
-                ],
-              }
-            : t
-        )
-      );
-      setIsTyping(false);
-      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
-    }, 450);
+    let reply;
+    if (backendStatus === 'connected') {
+      try {
+        reply = await clinicApi.chatAssistant(text);
+      } catch {
+        reply = generateLocalFallback(text);
+      }
+    } else {
+      await new Promise((r) => setTimeout(r, 350));
+      reply = generateLocalFallback(text);
+    }
+
+    setThreads((prev) =>
+      prev.map((t) =>
+        t.id === targetId
+          ? {
+              ...t,
+              messages: [
+                ...t.messages,
+                { id: `a-${Date.now()}`, role: 'assistant', ...reply },
+              ],
+            }
+          : t
+      )
+    );
+    setIsTyping(false);
+    setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
   };
 
   const createNewConversation = () => {
@@ -251,7 +258,7 @@ export default function AIAssistant() {
             id: `init-${Date.now()}`,
             role: 'assistant',
             title: 'MediFlow AI Administrative Copilot',
-            sourceType: 'Local Clinic State • Demo Mode',
+            sourceType: 'Grounded in Clinic DB & Policy',
             text: 'Ready to assist with appointment availability, rescheduling workflows, and clinic administrative policy.',
           },
         ],
@@ -276,12 +283,16 @@ export default function AIAssistant() {
               </h2>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 text-[#6366F1] text-[10px] font-semibold border border-indigo-200">
                 <Sparkles className="w-3 h-3" />
-                Local State &amp; Policy Grounded (No External Backend)
+                {backendStatus === 'connected'
+                  ? healthInfo?.aiMode === 'llm_connected'
+                    ? 'Live Clinic DB • LLM Connected'
+                    : 'Live Clinic DB • Rule-Based Grounded Fallback'
+                  : 'Local State Fallback'}
               </span>
             </div>
             <p className="text-xs text-[#64748B] mt-0.5 flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-[#0D9488]" />
-              Operational &amp; Administrative Support Only — Non-Clinical System.
+              Operational &amp; Administrative Support Only – Non-Clinical System.
             </p>
           </div>
         </div>
@@ -298,7 +309,6 @@ export default function AIAssistant() {
 
       {/* Main Chat Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Conversation History Panel */}
         <div className="lg:col-span-3 bg-white rounded-xl border border-[#E2E8F0] shadow-card p-3 space-y-2 h-fit">
           <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
             Conversation History
@@ -320,9 +330,7 @@ export default function AIAssistant() {
           ))}
         </div>
 
-        {/* Active Conversation Panel */}
         <div className="lg:col-span-9 bg-white rounded-xl border border-[#E2E8F0] shadow-card flex flex-col h-[560px] overflow-hidden">
-          {/* Suggested Prompts */}
           <div className="px-4 py-3 bg-[#F7FAFA] border-b border-[#E2E8F0] flex items-center gap-2 overflow-x-auto">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] shrink-0">
               Prompts:
@@ -339,7 +347,6 @@ export default function AIAssistant() {
             ))}
           </div>
 
-          {/* Messages */}
           <div className="flex-1 overflow-y-auto p-5 space-y-4">
             {activeThread.messages.map((msg) => {
               if (msg.role === 'user') {
@@ -363,10 +370,17 @@ export default function AIAssistant() {
                   <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-[#F7FAFA] border border-[#E2E8F0] p-4 space-y-2.5">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <p className="text-xs font-bold text-[#172B3A]">{msg.title}</p>
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 text-[#6366F1] border border-indigo-200/80 text-[10px] font-semibold">
-                        <CheckCircle2 className="w-3 h-3" />
-                        Grounded in Clinic Data &amp; Approved Policy.
-                      </span>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {msg.modeLabel && (
+                          <span className="px-2 py-0.5 rounded-full bg-white text-[#64748B] border border-[#E2E8F0] text-[10px] font-medium">
+                            {msg.modeLabel}
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 text-[#6366F1] border border-indigo-200/80 text-[10px] font-semibold">
+                          <CheckCircle2 className="w-3 h-3" />
+                          Grounded in Clinic Data &amp; Approved Policy.
+                        </span>
+                      </div>
                     </div>
 
                     <p className="text-xs text-[#172B3A] leading-relaxed">{msg.text}</p>
@@ -385,20 +399,23 @@ export default function AIAssistant() {
                                 date: s.date,
                                 time: s.time,
                               });
-                              navigate('/book');
+                              navigate('/admin/book');
                             }}
                             className="px-3 py-1.5 rounded-xl bg-white border border-[#0D9488] text-[#0D9488] hover:bg-[#0D9488] hover:text-white text-[11px] font-semibold tabular-nums transition-colors"
                           >
-                            {formatTime12h(s.time)} • {s.doctorName.replace('Dr. ', 'Dr. ')}
+                            {formatTime12h(s.time)} • {s.doctorName}
                           </button>
                         ))}
                       </div>
                     )}
 
-                    {msg.actionLabel && msg.onAction && (
+                    {msg.actionLabel && (msg.actionRoute || msg.appointmentId) && (
                       <button
                         type="button"
-                        onClick={msg.onAction}
+                        onClick={() => {
+                          if (msg.appointmentId) openAppointmentDrawer(msg.appointmentId);
+                          else if (msg.actionRoute) navigate(msg.actionRoute);
+                        }}
                         className="text-xs font-semibold text-[#0D9488] hover:text-[#0F766E]"
                       >
                         {msg.actionLabel} →
@@ -424,7 +441,6 @@ export default function AIAssistant() {
             <div ref={bottomRef} />
           </div>
 
-          {/* Input Box */}
           <form
             onSubmit={(e) => {
               e.preventDefault();

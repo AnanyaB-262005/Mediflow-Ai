@@ -1,4 +1,5 @@
-import { CLINIC_TODAY, PATIENT_AVATAR_PRESETS } from '../data/mockClinicData';
+import { PATIENT_AVATAR_PRESETS } from '../data/mockClinicData';
+import { getClinicTodayIST } from '../utils/clinicHelpers';
 
 export const patientService = {
   createPatientRecord(formData, currentCount = 0) {
@@ -12,7 +13,7 @@ export const patientService = {
       gender: formData.gender,
       phone: formData.phone.trim(),
       email: formData.email.trim(),
-      address: formData.address?.trim() || 'On File',
+      address: formData.address?.trim() || 'Bengaluru, Karnataka',
       emergencyContactName: formData.emergencyContactName?.trim() || 'Emergency Contact',
       emergencyContactPhone: formData.emergencyContactPhone?.trim() || '',
       emergencyContact: formData.emergencyContactName
@@ -21,7 +22,8 @@ export const patientService = {
       preferredDepartment: formData.preferredDepartment,
       adminNotes: formData.adminNotes?.trim() || 'Registered via front-desk intake.',
       avatar: formData.avatar ?? PATIENT_AVATAR_PRESETS[0],
-      registeredAt: CLINIC_TODAY,
+      registeredAt: getClinicTodayIST(),
+      isActive: true,
     };
   },
 
@@ -39,4 +41,3 @@ export const patientService = {
     });
   },
 };
-

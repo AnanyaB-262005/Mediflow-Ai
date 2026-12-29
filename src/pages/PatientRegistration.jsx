@@ -11,7 +11,8 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { useClinic } from '../context/ClinicContext';
-import { CLINIC_TODAY, DEPARTMENTS, PATIENT_AVATAR_PRESETS } from '../data/mockClinicData';
+import { DEPARTMENTS, PATIENT_AVATAR_PRESETS } from '../data/mockClinicData';
+import { getClinicTodayIST } from '../utils/clinicHelpers';
 import AvatarWithFallback from '../components/ui/AvatarWithFallback';
 
 const INITIAL_FORM = {
@@ -34,12 +35,13 @@ export default function PatientRegistration() {
   const { registerPatient } = useClinic();
   const [form, setForm] = useState(INITIAL_FORM);
   const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
 
   const computeAgeFromDob = (dobStr) => {
     if (!dobStr) return '';
     const dob = new Date(dobStr);
     if (Number.isNaN(dob.getTime())) return '';
-    const ref = new Date(CLINIC_TODAY);
+    const ref = new Date(getClinicTodayIST());
     let age = ref.getFullYear() - dob.getFullYear();
     const m = ref.getMonth() - dob.getMonth();
     if (m < 0 || (m === 0 && ref.getDate() < dob.getDate())) age--;
@@ -95,7 +97,7 @@ export default function PatientRegistration() {
     setErrors((prev) => ({ ...prev, [field]: validateField(field, form[field]) }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const requiredFields = [
       'fullName',
@@ -118,8 +120,13 @@ export default function PatientRegistration() {
       return;
     }
 
-    const created = registerPatient(form);
-    navigate(`/patients/${created.id}`);
+    setSubmitting(true);
+    try {
+      const created = await registerPatient(form);
+      if (created?.id) navigate(`/admin/patients/${created.id}`);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -128,7 +135,7 @@ export default function PatientRegistration() {
       <div className="flex items-center justify-between gap-4">
         <button
           type="button"
-          onClick={() => navigate('/patients')}
+          onClick={() => navigate('/admin/patients')}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#64748B] hover:text-[#172B3A]"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -170,11 +177,10 @@ export default function PatientRegistration() {
                     key={url}
                     type="button"
                     onClick={() => handleChange('avatar', url)}
-                    className={`rounded-full p-0.5 transition-all ${
-                      form.avatar === url
-                        ? 'ring-2 ring-[#0D9488] ring-offset-2'
-                        : 'opacity-75 hover:opacity-100'
-                    }`}
+                    className={`rounded-full p-0.5 transition-all ${form.avatar === url
+                      ? 'ring-2 ring-[#0D9488] ring-offset-2'
+                      : 'opacity-75 hover:opacity-100'
+                      }`}
                   >
                     <AvatarWithFallback src={url} name={`Preset ${idx + 1}`} size="sm" />
                   </button>
@@ -182,11 +188,10 @@ export default function PatientRegistration() {
                 <button
                   type="button"
                   onClick={() => handleChange('avatar', '')}
-                  className={`w-9 h-9 rounded-full border text-[11px] font-bold flex items-center justify-center ${
-                    form.avatar === ''
-                      ? 'bg-[#CCFBF1] text-[#115E59] border-[#0D9488]'
-                      : 'bg-[#F7FAFA] text-[#64748B] border-[#E2E8F0]'
-                  }`}
+                  className={`w-9 h-9 rounded-full border text-[11px] font-bold flex items-center justify-center ${form.avatar === ''
+                    ? 'bg-[#CCFBF1] text-[#115E59] border-[#0D9488]'
+                    : 'bg-[#F7FAFA] text-[#64748B] border-[#E2E8F0]'
+                    }`}
                 >
                   AB
                 </button>
@@ -214,10 +219,9 @@ export default function PatientRegistration() {
                   value={form.fullName}
                   onChange={(e) => handleChange('fullName', e.target.value)}
                   onBlur={() => handleBlur('fullName')}
-                  placeholder="e.g., Jordan Alvarez"
-                  className={`w-full px-3.5 py-2.5 text-sm rounded-xl border bg-[#F7FAFA] focus:bg-white focus:outline-none ${
-                    errors.fullName ? 'border-rose-400' : 'border-[#E2E8F0] focus:border-[#0D9488]'
-                  }`}
+                  placeholder="e.g., Siddharth Rao"
+                  className={`w-full px-3.5 py-2.5 text-sm rounded-xl border bg-[#F7FAFA] focus:bg-white focus:outline-none ${errors.fullName ? 'border-rose-400' : 'border-[#E2E8F0] focus:border-[#0D9488]'
+                    }`}
                 />
                 {errors.fullName && (
                   <p className="text-[11px] text-rose-600 mt-1">{errors.fullName}</p>
@@ -233,9 +237,8 @@ export default function PatientRegistration() {
                   value={form.dob}
                   onChange={(e) => handleChange('dob', e.target.value)}
                   onBlur={() => handleBlur('dob')}
-                  className={`w-full px-3.5 py-2.5 text-sm rounded-xl border bg-[#F7FAFA] tabular-nums focus:bg-white focus:outline-none ${
-                    errors.dob ? 'border-rose-400' : 'border-[#E2E8F0] focus:border-[#0D9488]'
-                  }`}
+                  className={`w-full px-3.5 py-2.5 text-sm rounded-xl border bg-[#F7FAFA] tabular-nums focus:bg-white focus:outline-none ${errors.dob ? 'border-rose-400' : 'border-[#E2E8F0] focus:border-[#0D9488]'
+                    }`}
                 />
                 {errors.dob && <p className="text-[11px] text-rose-600 mt-1">{errors.dob}</p>}
               </div>
@@ -253,9 +256,8 @@ export default function PatientRegistration() {
                     onChange={(e) => handleChange('age', e.target.value)}
                     onBlur={() => handleBlur('age')}
                     placeholder="34"
-                    className={`w-full px-3.5 py-2.5 text-sm rounded-xl border bg-[#F7FAFA] tabular-nums focus:bg-white focus:outline-none ${
-                      errors.age ? 'border-rose-400' : 'border-[#E2E8F0] focus:border-[#0D9488]'
-                    }`}
+                    className={`w-full px-3.5 py-2.5 text-sm rounded-xl border bg-[#F7FAFA] tabular-nums focus:bg-white focus:outline-none ${errors.age ? 'border-rose-400' : 'border-[#E2E8F0] focus:border-[#0D9488]'
+                      }`}
                   />
                   {errors.age && <p className="text-[11px] text-rose-600 mt-1">{errors.age}</p>}
                 </div>
@@ -296,10 +298,9 @@ export default function PatientRegistration() {
                   value={form.phone}
                   onChange={(e) => handleChange('phone', e.target.value)}
                   onBlur={() => handleBlur('phone')}
-                  placeholder="+1 (555) 390-1122"
-                  className={`w-full px-3.5 py-2.5 text-sm rounded-xl border bg-[#F7FAFA] tabular-nums focus:bg-white focus:outline-none ${
-                    errors.phone ? 'border-rose-400' : 'border-[#E2E8F0] focus:border-[#0D9488]'
-                  }`}
+                  placeholder="+91 98450 39011"
+                  className={`w-full px-3.5 py-2.5 text-sm rounded-xl border bg-[#F7FAFA] tabular-nums focus:bg-white focus:outline-none ${errors.phone ? 'border-rose-400' : 'border-[#E2E8F0] focus:border-[#0D9488]'
+                    }`}
                 />
                 {errors.phone && (
                   <p className="text-[11px] text-rose-600 mt-1">{errors.phone}</p>
@@ -315,10 +316,9 @@ export default function PatientRegistration() {
                   value={form.email}
                   onChange={(e) => handleChange('email', e.target.value)}
                   onBlur={() => handleBlur('email')}
-                  placeholder="jordan.alvarez@email.com"
-                  className={`w-full px-3.5 py-2.5 text-sm rounded-xl border bg-[#F7FAFA] focus:bg-white focus:outline-none ${
-                    errors.email ? 'border-rose-400' : 'border-[#E2E8F0] focus:border-[#0D9488]'
-                  }`}
+                  placeholder="ananya.sharma@example.in"
+                  className={`w-full px-3.5 py-2.5 text-sm rounded-xl border bg-[#F7FAFA] focus:bg-white focus:outline-none ${errors.email ? 'border-rose-400' : 'border-[#E2E8F0] focus:border-[#0D9488]'
+                    }`}
                 />
                 {errors.email && (
                   <p className="text-[11px] text-rose-600 mt-1">{errors.email}</p>
@@ -334,10 +334,9 @@ export default function PatientRegistration() {
                   value={form.address}
                   onChange={(e) => handleChange('address', e.target.value)}
                   onBlur={() => handleBlur('address')}
-                  placeholder="Street address, unit/apt, city"
-                  className={`w-full px-3.5 py-2.5 text-sm rounded-xl border bg-[#F7FAFA] focus:bg-white focus:outline-none ${
-                    errors.address ? 'border-rose-400' : 'border-[#E2E8F0] focus:border-[#0D9488]'
-                  }`}
+                  placeholder="Street, Locality, Bengaluru (e.g., Indiranagar)"
+                  className={`w-full px-3.5 py-2.5 text-sm rounded-xl border bg-[#F7FAFA] focus:bg-white focus:outline-none ${errors.address ? 'border-rose-400' : 'border-[#E2E8F0] focus:border-[#0D9488]'
+                    }`}
                 />
                 {errors.address && (
                   <p className="text-[11px] text-rose-600 mt-1">{errors.address}</p>
@@ -363,12 +362,11 @@ export default function PatientRegistration() {
                   value={form.emergencyContactName}
                   onChange={(e) => handleChange('emergencyContactName', e.target.value)}
                   onBlur={() => handleBlur('emergencyContactName')}
-                  placeholder="e.g., Elena Alvarez"
-                  className={`w-full px-3.5 py-2.5 text-sm rounded-xl border bg-[#F7FAFA] focus:bg-white focus:outline-none ${
-                    errors.emergencyContactName
-                      ? 'border-rose-400'
-                      : 'border-[#E2E8F0] focus:border-[#0D9488]'
-                  }`}
+                  placeholder="e.g., Ramesh Kulkarni"
+                  className={`w-full px-3.5 py-2.5 text-sm rounded-xl border bg-[#F7FAFA] focus:bg-white focus:outline-none ${errors.emergencyContactName
+                    ? 'border-rose-400'
+                    : 'border-[#E2E8F0] focus:border-[#0D9488]'
+                    }`}
                 />
                 {errors.emergencyContactName && (
                   <p className="text-[11px] text-rose-600 mt-1">
@@ -386,12 +384,11 @@ export default function PatientRegistration() {
                   value={form.emergencyContactPhone}
                   onChange={(e) => handleChange('emergencyContactPhone', e.target.value)}
                   onBlur={() => handleBlur('emergencyContactPhone')}
-                  placeholder="+1 (555) 908-3344"
-                  className={`w-full px-3.5 py-2.5 text-sm rounded-xl border bg-[#F7FAFA] tabular-nums focus:bg-white focus:outline-none ${
-                    errors.emergencyContactPhone
-                      ? 'border-rose-400'
-                      : 'border-[#E2E8F0] focus:border-[#0D9488]'
-                  }`}
+                  placeholder="+91 98451 90833"
+                  className={`w-full px-3.5 py-2.5 text-sm rounded-xl border bg-[#F7FAFA] tabular-nums focus:bg-white focus:outline-none ${errors.emergencyContactPhone
+                    ? 'border-rose-400'
+                    : 'border-[#E2E8F0] focus:border-[#0D9488]'
+                    }`}
                 />
                 {errors.emergencyContactPhone && (
                   <p className="text-[11px] text-rose-600 mt-1">
@@ -446,17 +443,18 @@ export default function PatientRegistration() {
             <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-100">
               <button
                 type="button"
-                onClick={() => navigate('/patients')}
+                onClick={() => navigate('/admin/patients')}
                 className="px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-xs font-semibold text-[#64748B] hover:bg-[#F7FAFA]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-semibold shadow-sm transition-colors"
+                disabled={submitting}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] disabled:opacity-60 text-white text-xs font-semibold shadow-sm transition-colors"
               >
                 <UserPlus className="w-4 h-4" />
-                Save Patient
+                {submitting ? 'Saving...' : 'Save Patient'}
               </button>
             </div>
           </div>

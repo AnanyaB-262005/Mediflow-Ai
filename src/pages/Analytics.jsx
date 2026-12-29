@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AreaChart,
   Area,
@@ -24,19 +24,45 @@ import {
 import { useClinic } from '../context/ClinicContext';
 import { CLUSTERING_DATA } from '../data/mockClinicData';
 import { analyticsService } from '../services/analyticsService';
+import { clinicApi } from '../services/apiClient';
 
 export default function Analytics() {
-  const { appointments } = useClinic();
+  const { appointments, backendStatus } = useClinic();
   const [forecastTab, setForecastTab] = useState('daily'); // 'daily' | 'weekly' | 'department'
-  const [horizonDays, setHorizonDays] = useState(6); // 6 vs 10 days lookback
+  const [horizonDays, setHorizonDays] = useState(6);
   const [selectedClusterId, setSelectedClusterId] = useState(null);
 
-  const dailySeries = useMemo(
-    () => analyticsService.getDailyForecast(appointments, horizonDays, 5),
-    [appointments, horizonDays]
-  );
+  const [forecastApiData, setForecastApiData] = useState(null);
+  const [clusterApiData, setClusterApiData] = useState(null);
+
+  useEffect(() => {
+    if (backendStatus !== 'connected') return;
+    let active = true;
+    Promise.all([clinicApi.getForecast(horizonDays), clinicApi.getClusters()])
+      .then(([fc, cl]) => {
+        if (!active) return;
+        setForecastApiData(fc);
+        setClusterApiData(cl);
+      })
+      .catch(() => {
+        // Fallback to client analytics
+      });
+    return () => {
+      active = false;
+    };
+  }, [backendStatus, horizonDays, appointments]);
+
+  const dailySeries = useMemo(() => {
+    if (backendStatus === 'connected' && forecastApiData?.daily) {
+      return forecastApiData.daily;
+    }
+    return analyticsService.getDailyForecast(appointments, horizonDays, 5);
+  }, [backendStatus, forecastApiData, appointments, horizonDays]);
 
   const weeklySeries = useMemo(() => {
+    if (backendStatus === 'connected' && forecastApiData?.weekly) {
+      return forecastApiData.weekly;
+    }
     const total = appointments.length;
     return [
       { label: 'Dec W1', actual: 26, predicted: 25 },
@@ -46,12 +72,14 @@ export default function Analytics() {
       { label: 'Jan W1 (Est)', actual: null, predicted: 39 },
       { label: 'Jan W2 (Est)', actual: null, predicted: 41 },
     ];
-  }, [appointments.length]);
+  }, [backendStatus, forecastApiData, appointments.length]);
 
-  const departmentSeries = useMemo(
-    () => analyticsService.getDepartmentDemand(appointments),
-    [appointments]
-  );
+  const departmentSeries = useMemo(() => {
+    if (backendStatus === 'connected' && forecastApiData?.department) {
+      return forecastApiData.department;
+    }
+    return analyticsService.getDepartmentDemand(appointments);
+  }, [backendStatus, forecastApiData, appointments]);
 
   const activeSeries =
     forecastTab === 'daily'
@@ -60,10 +88,17 @@ export default function Analytics() {
       ? weeklySeries
       : departmentSeries;
 
+  const clusters = useMemo(() => {
+    if (backendStatus === 'connected' && clusterApiData?.clusters?.length) {
+      return clusterApiData.clusters;
+    }
+    return CLUSTERING_DATA;
+  }, [backendStatus, clusterApiData]);
+
   const visibleClusters = useMemo(() => {
-    if (!selectedClusterId) return CLUSTERING_DATA;
-    return CLUSTERING_DATA.filter((c) => c.id === selectedClusterId);
-  }, [selectedClusterId]);
+    if (!selectedClusterId) return clusters;
+    return clusters.filter((c) => c.id === selectedClusterId);
+  }, [clusters, selectedClusterId]);
 
   return (
     <div className="space-y-6 animate-fadeIn">
@@ -81,11 +116,14 @@ export default function Analytics() {
                 </h2>
                 <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-[#6366F1] border border-indigo-200">
                   <Sparkles className="w-3 h-3" />
-                  Historical Actual vs. Forecast
+                  {backendStatus === 'connected' && forecastApiData?.method
+                    ? forecastApiData.method
+                    : 'Historical Actual vs. Forecast'}
                 </span>
               </div>
               <p className="text-xs text-[#64748B] mt-0.5">
-                Capacity planning trends separating observed historical volume (solid teal) from predicted demand (dashed indigo).
+                {forecastApiData?.dataNote ||
+                  'Capacity planning trends separating observed historical volume (solid teal) from predicted demand (dashed indigo).'}
               </p>
             </div>
           </div>
@@ -216,10 +254,12 @@ export default function Analytics() {
               </div>
               <div>
                 <h3 className="font-display text-base font-bold text-[#172B3A]">
-                  Appointment Clustering
+                  Appointment Clustering{' '}
+                  {clusterApiData?.algorithm ? `(${clusterApiData.algorithm})` : ''}
                 </h3>
                 <p className="text-xs text-[#64748B] mt-0.5">
-                  Slot Hour vs. Cancellation % across operational scheduling cohorts
+                  {clusterApiData?.dataNote ||
+                    'Slot Hour vs. Cancellation % across operational scheduling cohorts'}
                 </p>
               </div>
             </div>
@@ -277,7 +317,7 @@ export default function Analytics() {
         </div>
 
         <div className="xl:col-span-5 space-y-4">
-          {CLUSTERING_DATA.map((cluster) => {
+          {clusters.map((cluster) => {
             const active = selectedClusterId === cluster.id;
             return (
               <button

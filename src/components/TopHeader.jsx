@@ -5,6 +5,7 @@ import {
   Calendar,
   CheckCheck,
   ChevronRight,
+  LogOut,
   Menu,
   Plus,
   Search,
@@ -13,14 +14,16 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { useClinic } from '../context/ClinicContext';
-import { CLINIC_TODAY } from '../data/mockClinicData';
-import { formatDisplayDate, formatTime12h } from '../utils/clinicHelpers';
+import { useAuth } from '../context/AuthContext';
+import { formatDisplayDate, formatTime12h, getClinicTodayIST } from '../utils/clinicHelpers';
 import AvatarWithFallback from './ui/AvatarWithFallback';
 
 export default function TopHeader({ onOpenMobile }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const {
+    clinicToday,
     patients,
     doctors,
     appointments,
@@ -28,6 +31,8 @@ export default function TopHeader({ onOpenMobile }) {
     markAllNotificationsRead,
     openAppointmentDrawer,
     setBookingContext,
+    backendStatus,
+    refreshFromBackend,
   } = useClinic();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -52,53 +57,56 @@ export default function TopHeader({ onOpenMobile }) {
 
   const routeMeta = useMemo(() => {
     const p = location.pathname;
-    if (p.startsWith('/patients/register')) {
+    if (p.startsWith('/admin/patients/register')) {
       return { crumbs: ['Directory', 'Patients'], title: 'Register Patient' };
     }
-    if (p.startsWith('/patients/')) {
-      const id = p.split('/')[2];
+    if (p.startsWith('/admin/patients/')) {
+      const id = p.split('/')[3];
       const pat = patients.find((pt) => pt.id === id);
       return {
         crumbs: ['Directory', 'Patients'],
         title: pat ? pat.fullName : 'Patient Profile',
       };
     }
-    if (p.startsWith('/patients')) {
+    if (p.startsWith('/admin/patients')) {
       return { crumbs: ['Directory'], title: 'Patients' };
     }
-    if (p.startsWith('/doctors/')) {
-      const id = p.split('/')[2];
+    if (p.startsWith('/admin/doctors/')) {
+      const id = p.split('/')[3];
       const doc = doctors.find((d) => d.id === id);
       return {
         crumbs: ['Directory', 'Doctors'],
         title: doc ? doc.name : 'Doctor Profile',
       };
     }
-    if (p.startsWith('/doctors')) {
+    if (p.startsWith('/admin/doctors')) {
       return { crumbs: ['Directory'], title: 'Doctors & Specialists' };
     }
-    if (p.startsWith('/calendar')) {
+    if (p.startsWith('/admin/calendar')) {
       return { crumbs: ['Operations'], title: 'Appointment Calendar' };
     }
-    if (p.startsWith('/book')) {
+    if (p.startsWith('/admin/book')) {
       return { crumbs: ['Operations'], title: 'Book Appointment' };
     }
-    if (p.startsWith('/history')) {
+    if (p.startsWith('/admin/history')) {
       return { crumbs: ['Operations'], title: 'Appointment History' };
     }
-    if (p.startsWith('/no-show')) {
+    if (p.startsWith('/admin/no-show')) {
       return { crumbs: ['Intelligence'], title: 'Appointment Attendance Intelligence' };
     }
-    if (p.startsWith('/analytics')) {
+    if (p.startsWith('/admin/analytics')) {
       return { crumbs: ['Intelligence'], title: 'Operational Analytics' };
     }
-    if (p.startsWith('/assistant')) {
+    if (p.startsWith('/admin/assistant')) {
       return { crumbs: ['Intelligence'], title: 'AI Administrative Assistant' };
     }
-    if (p.startsWith('/reports')) {
-      return { crumbs: ['Data & Reporting'], title: 'Reports & Data Management' };
+    if (p.startsWith('/admin/reports')) {
+      return { crumbs: ['Data & Settings'], title: 'Reports & Data Management' };
     }
-    return { crumbs: ['Operations'], title: 'Overview' };
+    if (p.startsWith('/admin/settings')) {
+      return { crumbs: ['Data & Settings'], title: 'Clinic Settings' };
+    }
+    return { crumbs: ['Operations'], title: 'Admin Dashboard' };
   }, [location.pathname, patients, doctors]);
 
   const unreadCount = notifications.filter((n) => n.unread).length;
@@ -112,7 +120,8 @@ export default function TopHeader({ onOpenMobile }) {
         (p) =>
           p.fullName.toLowerCase().includes(q) ||
           p.code.toLowerCase().includes(q) ||
-          p.phone.toLowerCase().includes(q)
+          p.phone.toLowerCase().includes(q) ||
+          p.email.toLowerCase().includes(q)
       )
       .slice(0, 4);
 
@@ -152,14 +161,14 @@ export default function TopHeader({ onOpenMobile }) {
     searchResults.appointments.length > 0;
 
   const contextualCta = useMemo(() => {
-    if (location.pathname === '/patients') {
+    if (location.pathname === '/admin/patients') {
       return {
         label: 'Register Patient',
         icon: UserPlus,
-        onClick: () => navigate('/patients/register'),
+        onClick: () => navigate('/admin/patients/register'),
       };
     }
-    if (location.pathname === '/book') {
+    if (location.pathname === '/admin/book') {
       return null;
     }
     return {
@@ -167,14 +176,13 @@ export default function TopHeader({ onOpenMobile }) {
       icon: Plus,
       onClick: () => {
         setBookingContext(null);
-        navigate('/book');
+        navigate('/admin/book');
       },
     };
   }, [location.pathname, navigate, setBookingContext]);
 
   return (
     <header className="h-16 bg-white/95 backdrop-blur border-b border-[#E2E8F0] px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30 no-print">
-      {/* Left: Mobile Trigger + Breadcrumb + Page Title */}
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
@@ -200,7 +208,7 @@ export default function TopHeader({ onOpenMobile }) {
         </div>
       </div>
 
-      {/* Center: Global Search */}
+      {/* Global Search */}
       <div className="relative flex-1 max-w-md hidden md:block" ref={searchRef}>
         <div className="relative">
           <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -235,7 +243,7 @@ export default function TopHeader({ onOpenMobile }) {
                         key={p.id}
                         type="button"
                         onClick={() => {
-                          navigate(`/patients/${p.id}`);
+                          navigate(`/admin/patients/${p.id}`);
                           setSearchQuery('');
                           setSearchFocused(false);
                         }}
@@ -263,7 +271,7 @@ export default function TopHeader({ onOpenMobile }) {
                         key={d.id}
                         type="button"
                         onClick={() => {
-                          navigate(`/doctors/${d.id}`);
+                          navigate(`/admin/doctors/${d.id}`);
                           setSearchQuery('');
                           setSearchFocused(false);
                         }}
@@ -273,9 +281,7 @@ export default function TopHeader({ onOpenMobile }) {
                           <Stethoscope className="w-3.5 h-3.5 text-[#0D9488]" />
                           {d.name}
                         </span>
-                        <span className="text-[11px] text-[#64748B]">
-                          {d.department}
-                        </span>
+                        <span className="text-[11px] text-[#64748B]">{d.department}</span>
                       </button>
                     ))}
                   </div>
@@ -316,11 +322,39 @@ export default function TopHeader({ onOpenMobile }) {
         )}
       </div>
 
-      {/* Right: Date, Contextual CTA, Notifications, User Profile */}
+      {/* Right Controls */}
       <div className="flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={refreshFromBackend}
+          title={
+            backendStatus === 'connected'
+              ? 'Connected to Flask API & SQLite Database (click to refresh)'
+              : 'Backend offline (click to retry)'
+          }
+          className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition-colors ${
+            backendStatus === 'connected'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+              : backendStatus === 'offline'
+              ? 'bg-amber-50 border-amber-200 text-amber-700'
+              : 'bg-slate-50 border-[#E2E8F0] text-[#64748B]'
+          }`}
+        >
+          <span
+            className={`w-1.5 h-1.5 rounded-full ${
+              backendStatus === 'connected'
+                ? 'bg-emerald-500'
+                : backendStatus === 'offline'
+                ? 'bg-amber-500'
+                : 'bg-slate-400'
+            }`}
+          />
+          {backendStatus === 'connected' ? 'API + DB Live' : 'Offline'}
+        </button>
+
         <div className="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#F7FAFA] border border-[#E2E8F0] text-xs font-medium text-[#64748B] tabular-nums">
           <Calendar className="w-3.5 h-3.5 text-[#0D9488]" />
-          <span>{formatDisplayDate(CLINIC_TODAY)}</span>
+          <span>{formatDisplayDate(clinicToday || getClinicTodayIST())} (IST)</span>
         </div>
 
         {contextualCta && (
@@ -334,7 +368,6 @@ export default function TopHeader({ onOpenMobile }) {
           </button>
         )}
 
-        {/* Notifications */}
         <div className="relative" ref={notifRef}>
           <button
             type="button"
@@ -385,17 +418,25 @@ export default function TopHeader({ onOpenMobile }) {
           )}
         </div>
 
-        {/* Admin Avatar */}
         <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-[#E2E8F0]">
-          <AvatarWithFallback
-            name="Admin Lead"
-            size="sm"
-            tone="teal"
-          />
+          <AvatarWithFallback name={user?.fullName || 'Admin Desk'} size="sm" tone="teal" />
           <div className="hidden xl:block leading-tight">
-            <p className="text-xs font-semibold text-[#172B3A]">Admin Desk</p>
-            <p className="text-[10px] text-[#64748B]">Clinic Coordinator</p>
+            <p className="text-xs font-semibold text-[#172B3A]">
+              {user?.fullName || 'Admin Desk'}
+            </p>
+            <p className="text-[10px] text-[#64748B]">Administrator</p>
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              logout();
+              navigate('/admin/login', { replace: true });
+            }}
+            title="Sign out"
+            className="p-1.5 rounded-lg text-[#64748B] hover:text-rose-600 hover:bg-rose-50"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+          </button>
         </div>
       </div>
     </header>

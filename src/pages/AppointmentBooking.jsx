@@ -15,12 +15,16 @@ import {
 } from 'lucide-react';
 import { useClinic } from '../context/ClinicContext';
 import {
-  CLINIC_TODAY,
   DEPARTMENTS,
   STANDARD_TIME_SLOTS,
   VISIT_REASONS,
 } from '../data/mockClinicData';
-import { formatDisplayDate, formatTime12h } from '../utils/clinicHelpers';
+import {
+  formatDisplayDate,
+  formatTime12h,
+  getClinicTodayIST,
+  isSlotInPastIST,
+} from '../utils/clinicHelpers';
 import AvatarWithFallback from '../components/ui/AvatarWithFallback';
 import StatusBadge from '../components/ui/StatusBadge';
 
@@ -35,6 +39,7 @@ const STEPS = [
 export default function AppointmentBooking() {
   const navigate = useNavigate();
   const {
+    clinicToday,
     patients,
     doctors,
     appointments,
@@ -44,6 +49,7 @@ export default function AppointmentBooking() {
     rescheduleAppointment,
     hasSlotConflict,
   } = useClinic();
+  const todayDate = clinicToday || getClinicTodayIST();
 
   const [mode, setMode] = useState('book'); // 'book' | 'reschedule'
   const [step, setStep] = useState(1);
@@ -53,11 +59,12 @@ export default function AppointmentBooking() {
   const [patientId, setPatientId] = useState(patients[0]?.id || '');
   const [department, setDepartment] = useState(DEPARTMENTS[0]);
   const [doctorId, setDoctorId] = useState(doctors[0]?.id || '');
-  const [date, setDate] = useState(CLINIC_TODAY);
+  const [date, setDate] = useState(todayDate);
   const [time, setTime] = useState('');
   const [visitReason, setVisitReason] = useState(VISIT_REASONS[0]);
   const [reminderPreference, setReminderPreference] = useState('SMS + Email');
   const [notes, setNotes] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (!bookingContext) return;
@@ -127,29 +134,34 @@ export default function AppointmentBooking() {
     return true;
   };
 
-  const handleConfirm = () => {
-    if (mode === 'reschedule' && selectedAptId) {
-      const res = rescheduleAppointment(selectedAptId, date, time, selectedDoctor?.id);
-      if (res.ok) {
-        setBookingContext(null);
-        navigate('/calendar');
+  const handleConfirm = async () => {
+    setSubmitting(true);
+    try {
+      if (mode === 'reschedule' && selectedAptId) {
+        const res = await rescheduleAppointment(selectedAptId, date, time, selectedDoctor?.id);
+        if (res?.ok) {
+          setBookingContext(null);
+          navigate('/admin/calendar');
+        }
+        return;
       }
-      return;
-    }
 
-    const res = bookAppointment({
-      patientId,
-      doctorId: selectedDoctor.id,
-      department,
-      date,
-      time,
-      visitReason,
-      reminderPreference,
-      notes,
-    });
-    if (res.ok) {
-      setBookingContext(null);
-      navigate('/calendar');
+      const res = await bookAppointment({
+        patientId,
+        doctorId: selectedDoctor.id,
+        department,
+        date,
+        time,
+        visitReason,
+        reminderPreference,
+        notes,
+      });
+      if (res?.ok) {
+        setBookingContext(null);
+        navigate('/admin/calendar');
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -254,7 +266,7 @@ export default function AppointmentBooking() {
               </div>
               <button
                 type="button"
-                onClick={() => navigate('/patients/register')}
+                onClick={() => navigate('/admin/patients/register')}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#CCFBF1]/70 text-[#115E59] hover:bg-[#CCFBF1] text-xs font-semibold self-start"
               >
                 <UserPlus className="w-3.5 h-3.5" />
@@ -395,7 +407,7 @@ export default function AppointmentBooking() {
               <input
                 type="date"
                 value={date}
-                min={CLINIC_TODAY}
+                min={todayDate}
                 onChange={(e) => {
                   setDate(e.target.value);
                   setTime('');
@@ -418,22 +430,25 @@ export default function AppointmentBooking() {
                     slot,
                     mode === 'reschedule' ? selectedAptId : null
                   );
+                  const pastSlot = isSlotInPastIST(date, slot);
+                  const unavailable = occupied || pastSlot;
                   const isSelected = time === slot;
                   return (
                     <button
                       key={slot}
                       type="button"
-                      disabled={occupied}
+                      disabled={unavailable}
                       onClick={() => setTime(slot)}
+                      title={pastSlot ? 'Past time slot (IST)' : occupied ? 'Already booked' : 'Available'}
                       className={`py-2.5 px-2 rounded-xl text-xs font-semibold tabular-nums border transition-all flex items-center justify-center gap-1 ${
-                        occupied
+                        unavailable
                           ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed line-through'
                           : isSelected
                           ? 'bg-[#0D9488] border-[#0D9488] text-white shadow-sm'
                           : 'bg-white border-[#0D9488]/60 text-[#0D9488] hover:bg-[#CCFBF1]/40'
                       }`}
                     >
-                      {occupied && <Lock className="w-3 h-3 shrink-0" />}
+                      {unavailable && <Lock className="w-3 h-3 shrink-0" />}
                       {formatTime12h(slot)}
                     </button>
                   );
@@ -574,11 +589,16 @@ export default function AppointmentBooking() {
           ) : (
             <button
               type="button"
+              disabled={submitting}
               onClick={handleConfirm}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-semibold shadow-sm transition-colors"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] disabled:opacity-60 text-white text-xs font-semibold shadow-sm transition-colors"
             >
               <CheckCircle2 className="w-4 h-4" />
-              {mode === 'reschedule' ? 'Confirm Reschedule' : 'Confirm Booking'}
+              {submitting
+                ? 'Saving...'
+                : mode === 'reschedule'
+                ? 'Confirm Reschedule'
+                : 'Confirm Booking'}
             </button>
           )}
         </div>

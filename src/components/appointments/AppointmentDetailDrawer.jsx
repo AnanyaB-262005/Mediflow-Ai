@@ -53,18 +53,18 @@ export default function AppointmentDetailDrawer() {
 
   const goToPatient = () => {
     closeAppointmentDrawer();
-    if (patient) navigate(`/patients/${patient.id}`);
+    if (patient) navigate(`/admin/patients/${patient.id}`);
   };
 
   const goToDoctor = () => {
     closeAppointmentDrawer();
-    if (doctor) navigate(`/doctors/${doctor.id}`);
+    if (doctor) navigate(`/admin/doctors/${doctor.id}`);
   };
 
   const goToReschedule = () => {
     setBookingContext({ mode: 'reschedule', appointmentId: apt.id });
     closeAppointmentDrawer();
-    navigate('/book');
+    navigate('/admin/book');
   };
 
   return (

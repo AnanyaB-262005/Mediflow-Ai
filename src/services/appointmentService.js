@@ -1,5 +1,4 @@
-import { CLINIC_TODAY } from '../data/mockClinicData';
-import { diffDays, normalizeDateInput, normalizeTimeInput } from '../utils/clinicHelpers';
+import { diffDays, getClinicTodayIST, normalizeDateInput, normalizeTimeInput } from '../utils/clinicHelpers';
 
 export const appointmentService = {
   hasSlotConflict(appointments, doctorId, date, time, excludeId = null) {
@@ -14,7 +13,8 @@ export const appointmentService = {
   },
 
   buildAppointment(payload, doc) {
-    const lead = Math.max(0, diffDays(CLINIC_TODAY, payload.date));
+    const today = getClinicTodayIST();
+    const lead = Math.max(0, diffDays(today, payload.date));
     return {
       id: `APT-${Math.floor(4100 + Math.random() * 5000)}`,
       patientId: payload.patientId,
@@ -24,7 +24,7 @@ export const appointmentService = {
       time: payload.time,
       status: 'Booked',
       visitReason: payload.visitReason || 'Routine Scheduled Follow-Up',
-      reminderPreference: payload.reminderPreference || 'SMS + Email',
+      reminderPreference: payload.reminderPreference || 'In-App Notification',
       reminderSent: lead <= 1,
       leadTimeDays: lead,
       notes: payload.notes?.trim() || 'Scheduled via MediFlow AI desk.',
@@ -152,4 +152,3 @@ export const appointmentService = {
     };
   },
 };
-

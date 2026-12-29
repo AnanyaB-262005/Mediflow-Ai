@@ -13,42 +13,46 @@ import {
   HeartPulse,
   History,
   LayoutDashboard,
+  LogOut,
+  Settings,
   ShieldCheck,
   Stethoscope,
   Users,
   X,
 } from 'lucide-react';
 import { useClinic } from '../context/ClinicContext';
+import { useAuth } from '../context/AuthContext';
 
 export const NAV_GROUPS = [
   {
     label: 'OPERATIONS',
     items: [
-      { path: '/overview', label: 'Overview', icon: LayoutDashboard },
-      { path: '/calendar', label: 'Appointment Calendar', icon: CalendarDays },
-      { path: '/book', label: 'Book Appointment', icon: CalendarClock },
-      { path: '/history', label: 'Appointment History', icon: History },
+      { path: '/admin/dashboard', label: 'Overview', icon: LayoutDashboard },
+      { path: '/admin/calendar', label: 'Appointment Calendar', icon: CalendarDays },
+      { path: '/admin/book', label: 'Book Appointment', icon: CalendarClock },
+      { path: '/admin/history', label: 'Appointment History', icon: History },
     ],
   },
   {
     label: 'DIRECTORY',
     items: [
-      { path: '/patients', label: 'Patients', icon: Users },
-      { path: '/doctors', label: 'Doctors', icon: Stethoscope },
+      { path: '/admin/patients', label: 'Patients', icon: Users },
+      { path: '/admin/doctors', label: 'Doctors', icon: Stethoscope },
     ],
   },
   {
     label: 'INTELLIGENCE',
     items: [
-      { path: '/no-show', label: 'No-Show Prediction', icon: Activity, accent: 'indigo' },
-      { path: '/analytics', label: 'Analytics', icon: HeartPulse, accent: 'indigo' },
-      { path: '/assistant', label: 'AI Assistant', icon: Bot, accent: 'indigo' },
+      { path: '/admin/no-show', label: 'No-Show Prediction', icon: Activity, accent: 'indigo' },
+      { path: '/admin/analytics', label: 'Analytics', icon: HeartPulse, accent: 'indigo' },
+      { path: '/admin/assistant', label: 'AI Assistant', icon: Bot, accent: 'indigo' },
     ],
   },
   {
-    label: 'DATA & REPORTING',
+    label: 'DATA & SETTINGS',
     items: [
-      { path: '/reports', label: 'Reports', icon: FileSpreadsheet },
+      { path: '/admin/reports', label: 'Reports', icon: FileSpreadsheet },
+      { path: '/admin/settings', label: 'Clinic Settings', icon: Settings },
     ],
   },
 ];
@@ -56,13 +60,19 @@ export const NAV_GROUPS = [
 export default function Sidebar({ mobileOpen, onCloseMobile }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { logout } = useAuth();
   const { kpis, sidebarCollapsed, setSidebarCollapsed, setBookingContext } = useClinic();
 
   const handleLinkClick = (path) => {
-    if (path === '/book') {
+    if (path === '/admin/book') {
       setBookingContext(null);
     }
     onCloseMobile?.();
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigate('/admin/login', { replace: true });
   };
 
   const renderSidebarBody = (isMobile = false) => {
@@ -75,16 +85,15 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
         } h-full bg-white border-r border-[#E2E8F0] flex flex-col justify-between select-none transition-all duration-200`}
       >
         <div>
-          {/* Logo & Collapse Toggle */}
           <div className="h-16 px-4 border-b border-slate-100 flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => {
-                navigate('/overview');
+                navigate('/admin/dashboard');
                 onCloseMobile?.();
               }}
               className="flex items-center gap-2.5 text-left min-w-0 group"
-              title="MediFlow AI — Overview"
+              title="MediFlow AI — Admin Dashboard"
             >
               <div className="w-9 h-9 rounded-xl bg-[#0D9488] text-white flex items-center justify-center shadow-sm group-hover:bg-[#0F766E] transition-colors shrink-0">
                 <Building2 className="w-5 h-5" />
@@ -96,11 +105,11 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
                       MediFlow AI
                     </span>
                     <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#CCFBF1]/70 text-[#115E59]">
-                      OPS
+                      ADMIN
                     </span>
                   </div>
                   <p className="text-[11px] text-[#64748B] leading-tight truncate">
-                    Clinic Operations
+                    Bengaluru Ops
                   </p>
                 </div>
               )}
@@ -132,8 +141,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
             )}
           </div>
 
-          {/* Navigation Groups */}
-          <nav className="p-3 space-y-5 overflow-y-auto max-h-[calc(100vh-175px)]">
+          <nav className="p-3 space-y-4 overflow-y-auto max-h-[calc(100vh-225px)]">
             {NAV_GROUPS.map((group) => (
               <div key={group.label}>
                 {!collapsed ? (
@@ -149,8 +157,8 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
                     const isIndigo = item.accent === 'indigo';
                     const isActiveRoute =
                       location.pathname === item.path ||
-                      (item.path === '/patients' && location.pathname.startsWith('/patients')) ||
-                      (item.path === '/doctors' && location.pathname.startsWith('/doctors'));
+                      (item.path === '/admin/patients' && location.pathname.startsWith('/admin/patients')) ||
+                      (item.path === '/admin/doctors' && location.pathname.startsWith('/admin/doctors'));
 
                     return (
                       <NavLink
@@ -160,7 +168,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
                         title={collapsed ? item.label : undefined}
                         className={`w-full flex items-center ${
                           collapsed ? 'justify-center px-2' : 'justify-between px-3'
-                        } py-2.5 rounded-xl text-[13px] transition-all ${
+                        } py-2 rounded-xl text-[13px] transition-all ${
                           isActiveRoute
                             ? isIndigo
                               ? 'bg-indigo-50 text-indigo-700 font-semibold ring-1 ring-indigo-200/70'
@@ -183,7 +191,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
                           {!collapsed && <span className="truncate">{item.label}</span>}
                         </span>
 
-                        {!collapsed && item.path === '/overview' && (
+                        {!collapsed && item.path === '/admin/dashboard' && (
                           <span
                             className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded-full font-semibold ${
                               isActiveRoute
@@ -194,7 +202,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
                             {kpis.todayCount}
                           </span>
                         )}
-                        {!collapsed && item.path === '/assistant' && !isActiveRoute && (
+                        {!collapsed && item.path === '/admin/assistant' && !isActiveRoute && (
                           <span className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold bg-indigo-50 text-[#6366F1]">
                             AI
                           </span>
@@ -208,32 +216,44 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
           </nav>
         </div>
 
-        {/* Governance Statement Footer */}
-        <div className="p-3 border-t border-slate-100 bg-[#F7FAFA]">
+        {/* Governance Statement & Logout */}
+        <div className="p-3 border-t border-slate-100 bg-[#F7FAFA] space-y-2">
           {collapsed ? (
-            <div
-              className="w-10 h-10 mx-auto rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#0D9488]"
-              title="Operational & Administrative Support Only — Non-Clinical System."
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Sign Out"
+              className="w-10 h-10 mx-auto rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center text-[#64748B] hover:text-rose-600"
             >
-              <ShieldCheck className="w-4 h-4" />
-            </div>
+              <LogOut className="w-4 h-4" />
+            </button>
           ) : (
-            <div className="rounded-xl bg-white border border-[#E2E8F0] p-3 shadow-card">
-              <div className="flex items-start gap-2">
-                <div className="w-6 h-6 rounded-lg bg-[#CCFBF1]/70 text-[#0D9488] flex items-center justify-center shrink-0 mt-0.5">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                </div>
-                <div>
-                  <p className="text-[11px] font-semibold text-[#172B3A] leading-snug">
-                    Operational &amp; Administrative Support Only — Non-Clinical System.
-                  </p>
-                  <p className="text-[10px] text-[#64748B] mt-1 flex items-center gap-1">
-                    <ClipboardCheck className="w-3 h-3 text-[#0D9488]" />
-                    Scheduling &amp; Workflow Scope
-                  </p>
+            <>
+              <div className="rounded-xl bg-white border border-[#E2E8F0] p-2.5 shadow-card">
+                <div className="flex items-start gap-2">
+                  <div className="w-6 h-6 rounded-lg bg-[#CCFBF1]/70 text-[#0D9488] flex items-center justify-center shrink-0 mt-0.5">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                  </div>
+                  <div>
+                    <p className="text-[10.5px] font-semibold text-[#172B3A] leading-snug">
+                      Operational &amp; Administrative Support Only – Non-Clinical System.
+                    </p>
+                    <p className="text-[10px] text-[#64748B] mt-0.5 flex items-center gap-1">
+                      <ClipboardCheck className="w-3 h-3 text-[#0D9488]" />
+                      Scheduling &amp; Workflow Scope
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full py-2 px-3 rounded-xl border border-[#E2E8F0] bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 text-xs font-semibold text-[#64748B] flex items-center justify-center gap-2 transition-colors"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                Sign Out
+              </button>
+            </>
           )}
         </div>
       </aside>

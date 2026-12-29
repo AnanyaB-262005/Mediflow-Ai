@@ -8,10 +8,10 @@ export const doctorService = {
       doctor: {
         ...payload,
         id: `DOC-${Date.now()}`,
-        phone: payload.phone || '+1 (555) 810-1000',
+        phone: payload.phone || '+91 80 4123 1000',
         email:
           payload.email ||
-          `${payload.name.toLowerCase().replace(/[^a-z]+/g, '.')}@mediflowai.org`,
+          `${payload.name.toLowerCase().replace(/[^a-z]+/g, '.')}@mediflowai.in`,
         experienceYears: Number(payload.experienceYears) || 5,
         photo:
           payload.photo ||

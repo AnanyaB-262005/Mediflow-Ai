@@ -10,8 +10,8 @@ import {
   Phone,
 } from 'lucide-react';
 import { useClinic } from '../context/ClinicContext';
-import { CLINIC_TODAY, DEPARTMENTS } from '../data/mockClinicData';
-import { formatShortDate, formatTime12h } from '../utils/clinicHelpers';
+import { DEPARTMENTS } from '../data/mockClinicData';
+import { formatShortDate, formatTime12h, getClinicTodayIST } from '../utils/clinicHelpers';
 import AvatarWithFallback from '../components/ui/AvatarWithFallback';
 import StatusBadge from '../components/ui/StatusBadge';
 import EmptyState from '../components/ui/EmptyState';
@@ -23,6 +23,7 @@ export default function DoctorProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
   const {
+    clinicToday,
     doctors,
     patients,
     appointments,
@@ -31,6 +32,7 @@ export default function DoctorProfile() {
     openAppointmentDrawer,
     setBookingContext,
   } = useClinic();
+  const todayDate = clinicToday || getClinicTodayIST();
 
   const doctor = useMemo(
     () => doctors.find((d) => d.id === id) || doctors[0],
@@ -46,11 +48,11 @@ export default function DoctorProfile() {
       .filter(
         (a) =>
           a.doctorId === doctor.id &&
-          a.date >= CLINIC_TODAY &&
+          a.date >= todayDate &&
           ['Booked', 'Confirmed', 'Pending'].includes(a.status)
       )
       .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
-  }, [appointments, doctor]);
+  }, [appointments, doctor, todayDate]);
 
   if (!doctor) {
     return (
@@ -60,7 +62,7 @@ export default function DoctorProfile() {
         action={
           <button
             type="button"
-            onClick={() => navigate('/doctors')}
+            onClick={() => navigate('/admin/doctors')}
             className="px-4 py-2 rounded-xl bg-[#0D9488] text-white text-xs font-semibold"
           >
             Back to Doctors
@@ -91,7 +93,7 @@ export default function DoctorProfile() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
-          onClick={() => navigate('/doctors')}
+          onClick={() => navigate('/admin/doctors')}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#64748B] hover:text-[#172B3A]"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -112,7 +114,7 @@ export default function DoctorProfile() {
             disabled={!doctor.available}
             onClick={() => {
               setBookingContext({ doctorId: doctor.id, department: doctor.department });
-              navigate('/book');
+              navigate('/admin/book');
             }}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-semibold shadow-sm"
           >
@@ -150,11 +152,11 @@ export default function DoctorProfile() {
               </span>
               <span className="flex items-center gap-1.5 tabular-nums">
                 <Phone className="w-3.5 h-3.5 text-[#0D9488]" />
-                {doctor.phone || '+1 (555) 810-1000'}
+                {doctor.phone || '+91 80 4123 1000'}
               </span>
               <span className="flex items-center gap-1.5">
                 <Mail className="w-3.5 h-3.5 text-[#0D9488]" />
-                {doctor.email || 'desk@mediflowai.org'}
+                {doctor.email || 'desk@mediflowai.in'}
               </span>
             </div>
           </div>

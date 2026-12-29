@@ -1,3 +1,43 @@
+export function getClinicTodayIST() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
+export function getClinicTimeIST() {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date());
+}
+
+export function getClinicGreetingIST() {
+  const hourStr = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    hour12: false,
+  }).format(new Date());
+  const hour = parseInt(hourStr, 10);
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+export function isSlotInPastIST(dateStr, time24) {
+  if (!dateStr) return false;
+  const today = getClinicTodayIST();
+  if (dateStr < today) return true;
+  if (dateStr === today && time24) {
+    return time24 <= getClinicTimeIST();
+  }
+  return false;
+}
+
 export function getInitials(name = '') {
   return name
     .replace(/^Dr\.\s+/i, '')
@@ -11,39 +51,44 @@ export function getInitials(name = '') {
 export function getDayShortName(dateStr) {
   if (!dateStr) return '';
   const [y, m, d] = dateStr.split('-').map(Number);
-  const dt = new Date(y, m - 1, d);
-  return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dt.getDay()];
+  const dt = new Date(Date.UTC(y, m - 1, d, 6, 30));
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    weekday: 'short',
+  }).format(dt);
 }
 
 export function formatDisplayDate(dateStr) {
   if (!dateStr) return '';
   const [y, m, d] = dateStr.split('-').map(Number);
-  const dt = new Date(y, m - 1, d);
-  return dt.toLocaleDateString('en-US', {
+  const dt = new Date(Date.UTC(y, m - 1, d, 6, 30));
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
     weekday: 'short',
+    day: '2-digit',
     month: 'short',
-    day: 'numeric',
     year: 'numeric',
-  });
+  }).format(dt);
 }
 
 export function formatShortDate(dateStr) {
   if (!dateStr) return '';
   const [y, m, d] = dateStr.split('-').map(Number);
-  const dt = new Date(y, m - 1, d);
-  return dt.toLocaleDateString('en-US', {
+  const dt = new Date(Date.UTC(y, m - 1, d, 6, 30));
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
     month: 'short',
-    day: 'numeric',
     year: 'numeric',
-  });
+  }).format(dt);
 }
 
 export function diffDays(fromDateStr, toDateStr) {
   if (!fromDateStr || !toDateStr) return 0;
   const [y1, m1, d1] = fromDateStr.split('-').map(Number);
   const [y2, m2, d2] = toDateStr.split('-').map(Number);
-  const dt1 = new Date(y1, m1 - 1, d1);
-  const dt2 = new Date(y2, m2 - 1, d2);
+  const dt1 = Date.UTC(y1, m1 - 1, d1);
+  const dt2 = Date.UTC(y2, m2 - 1, d2);
   return Math.round((dt2 - dt1) / (1000 * 60 * 60 * 24));
 }
 
@@ -58,23 +103,14 @@ export function formatTime12h(time24) {
 
 export function addDaysToDate(dateStr, days) {
   const [y, m, d] = dateStr.split('-').map(Number);
-  const dt = new Date(y, m - 1, d);
-  dt.setDate(dt.getDate() + days);
-  const yy = dt.getFullYear();
-  const mm = String(dt.getMonth() + 1).padStart(2, '0');
-  const dd = String(dt.getDate()).padStart(2, '0');
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  dt.setUTCDate(dt.getUTCDate() + days);
+  const yy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(dt.getUTCDate()).padStart(2, '0');
   return `${yy}-${mm}-${dd}`;
 }
 
-/**
- * Consistent semantic colors per design spec:
- * - Confirmed: Blue
- * - Booked: Light Blue
- * - Completed / Low Risk: Green
- * - Pending / Medium Risk: Amber
- * - Cancelled / Missed / High Risk: Red
- * - Available: Teal
- */
 export function getStatusBadgeStyle(status) {
   switch (status) {
     case 'Confirmed':
@@ -154,8 +190,17 @@ export function calculatePatientAttendance(patientId, appointments) {
 }
 
 export function computeNoShowRisk(appointment, allAppointments) {
-  const stats = calculatePatientAttendance(appointment.patientId, allAppointments);
-  const attendanceRate = stats.reliabilityScore;
+  const priorRealized = allAppointments.filter(
+    (a) =>
+      a.patientId === appointment.patientId &&
+      a.date < appointment.date &&
+      ['Completed', 'Missed'].includes(a.status)
+  );
+  const completedCount = priorRealized.filter((a) => a.status === 'Completed').length;
+  const attendanceRate =
+    priorRealized.length === 0
+      ? 100
+      : Math.round((completedCount / priorRealized.length) * 100);
   const leadTime = appointment.leadTimeDays ?? 3;
   const dayOfWeek = getDayShortName(appointment.date);
   const hour = parseInt((appointment.time || '09:00').split(':')[0], 10);

@@ -23,12 +23,13 @@ const EMPTY_DOC_FORM = {
   name: '',
   department: DEPARTMENTS[0],
   specialization: '',
-  room: 'Suite 110',
-  phone: '+1 (555) 810-1400',
+  room: 'Consultation Room 101',
+  phone: '+91 80 4123 1400',
   email: '',
   workingDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
   shiftStart: '09:00',
   shiftEnd: '17:00',
+  slotDurationMinutes: 30,
   available: true,
   dailyCapacity: 12,
 };
@@ -83,11 +84,12 @@ export default function DoctorManagement() {
       department: doc.department,
       specialization: doc.specialization,
       room: doc.room,
-      phone: doc.phone || '+1 (555) 810-1000',
+      phone: doc.phone || '+91 80 4123 1000',
       email: doc.email || '',
       workingDays: [...doc.workingDays],
       shiftStart: doc.shiftStart,
       shiftEnd: doc.shiftEnd,
+      slotDurationMinutes: doc.slotDurationMinutes || 30,
       available: doc.available,
       dailyCapacity: doc.dailyCapacity || 12,
     });
@@ -187,7 +189,7 @@ export default function DoctorManagement() {
           {filteredDoctors.map((doc) => (
             <div
               key={doc.id}
-              onClick={() => navigate(`/doctors/${doc.id}`)}
+              onClick={() => navigate(`/admin/doctors/${doc.id}`)}
               className="bg-white rounded-xl border border-[#E2E8F0] shadow-card p-5 flex flex-col justify-between gap-4 hover:border-[#0D9488]/60 hover:shadow-md cursor-pointer transition-all"
             >
               <div>
@@ -291,7 +293,7 @@ export default function DoctorManagement() {
                       type="button"
                       onClick={() => {
                         setBookingContext({ doctorId: doc.id, department: doc.department });
-                        navigate('/book');
+                        navigate('/admin/book');
                       }}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#CCFBF1]/70 text-[#115E59] hover:bg-[#CCFBF1] text-[11px] font-semibold"
                     >
@@ -341,7 +343,7 @@ export default function DoctorManagement() {
               required
               value={form.name}
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-              placeholder="Dr. Nora Takahashi"
+              placeholder="Dr. Rajeshwari Hegde"
               className="w-full px-3.5 py-2 text-sm rounded-xl border border-[#E2E8F0] focus:outline-none focus:border-[#0D9488]"
             />
           </div>
@@ -389,7 +391,7 @@ export default function DoctorManagement() {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-semibold text-[#172B3A] mb-1">
                 Shift Start
@@ -411,6 +413,23 @@ export default function DoctorManagement() {
                 onChange={(e) => setForm((f) => ({ ...f, shiftEnd: e.target.value }))}
                 className="w-full px-3 py-2 text-sm rounded-xl border border-[#E2E8F0] tabular-nums focus:outline-none focus:border-[#0D9488]"
               />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#172B3A] mb-1">
+                Slot Duration
+              </label>
+              <select
+                value={form.slotDurationMinutes || 30}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, slotDurationMinutes: Number(e.target.value) }))
+                }
+                className="w-full px-3 py-2 text-sm rounded-xl border border-[#E2E8F0] focus:outline-none focus:border-[#0D9488]"
+              >
+                <option value={15}>15 mins</option>
+                <option value={20}>20 mins</option>
+                <option value={30}>30 mins</option>
+                <option value={45}>45 mins</option>
+              </select>
             </div>
           </div>
 

@@ -18,7 +18,7 @@ const PAGE_SIZE = 8;
 
 export default function PatientsDirectory() {
   const navigate = useNavigate();
-  const { patients, appointments, setBookingContext } = useClinic();
+  const { patients, appointments, setBookingContext, updatePatientDetails } = useClinic();
 
   const [search, setSearch] = useState('');
   const [deptFilter, setDeptFilter] = useState('All');
@@ -136,7 +136,7 @@ export default function PatientsDirectory() {
 
           <button
             type="button"
-            onClick={() => navigate('/patients/register')}
+            onClick={() => navigate('/admin/patients/register')}
             className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-semibold shadow-sm shrink-0 transition-colors"
           >
             <UserPlus className="w-4 h-4" />
@@ -154,7 +154,7 @@ export default function PatientsDirectory() {
             action={
               <button
                 type="button"
-                onClick={() => navigate('/patients/register')}
+                onClick={() => navigate('/admin/patients/register')}
                 className="px-4 py-2 rounded-xl bg-[#0D9488] text-white text-xs font-semibold"
               >
                 Register Patient
@@ -212,11 +212,16 @@ export default function PatientsDirectory() {
                   {rows.map((pat) => (
                     <tr
                       key={pat.id}
-                      onClick={() => navigate(`/patients/${pat.id}`)}
+                      onClick={() => navigate(`/admin/patients/${pat.id}`)}
                       className="hover:bg-[#F7FAFA] cursor-pointer transition-colors"
                     >
                       <td className="py-3 px-4 font-semibold text-[#0D9488] tabular-nums whitespace-nowrap">
                         {pat.code}
+                        {pat.isActive === false && (
+                          <span className="ml-1.5 px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px]">
+                            Inactive
+                          </span>
+                        )}
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-3">
@@ -248,10 +253,10 @@ export default function PatientsDirectory() {
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
-                            onClick={() => navigate(`/patients/${pat.id}`)}
+                            onClick={() => navigate(`/admin/patients/${pat.id}`)}
                             className="px-2.5 py-1 rounded-lg border border-[#E2E8F0] hover:border-[#0D9488] text-[#172B3A] hover:text-[#0D9488] text-[11px] font-semibold"
                           >
-                            View Profile
+                            View
                           </button>
                           <button
                             type="button"
@@ -260,11 +265,24 @@ export default function PatientsDirectory() {
                                 patientId: pat.id,
                                 department: pat.preferredDepartment,
                               });
-                              navigate('/book');
+                              navigate('/admin/book');
                             }}
                             className="px-2.5 py-1 rounded-lg bg-[#CCFBF1]/70 text-[#115E59] hover:bg-[#CCFBF1] text-[11px] font-semibold"
                           >
                             Book
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updatePatientDetails(pat.id, { isActive: pat.isActive === false })
+                            }
+                            className={`px-2 py-1 rounded-lg text-[11px] font-semibold ${
+                              pat.isActive === false
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-rose-50 text-rose-700'
+                            }`}
+                          >
+                            {pat.isActive === false ? 'Activate' : 'Deactivate'}
                           </button>
                         </div>
                       </td>

@@ -28,12 +28,14 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useClinic } from '../context/ClinicContext';
+import { CLINIC_BANNER_IMAGE, DEPARTMENTS } from '../data/mockClinicData';
 import {
-  CLINIC_BANNER_IMAGE,
-  CLINIC_TODAY,
-  DEPARTMENTS,
-} from '../data/mockClinicData';
-import { formatDisplayDate, formatTime12h } from '../utils/clinicHelpers';
+  formatDisplayDate,
+  formatShortDate,
+  formatTime12h,
+  getClinicGreetingIST,
+  getClinicTodayIST,
+} from '../utils/clinicHelpers';
 import AvatarWithFallback from '../components/ui/AvatarWithFallback';
 import StatusBadge from '../components/ui/StatusBadge';
 import EmptyState from '../components/ui/EmptyState';
@@ -41,6 +43,7 @@ import EmptyState from '../components/ui/EmptyState';
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const {
+    clinicToday,
     patients,
     doctors,
     appointments,
@@ -49,6 +52,9 @@ export default function AdminDashboard() {
     setBookingContext,
   } = useClinic();
 
+  const today = clinicToday || getClinicTodayIST();
+  const greeting = getClinicGreetingIST();
+
   const [queueFilter, setQueueFilter] = useState('All');
   const [selectedDeptFilter, setSelectedDeptFilter] = useState(null);
   const [bannerError, setBannerError] = useState(false);
@@ -56,13 +62,33 @@ export default function AdminDashboard() {
   const todaysQueue = useMemo(() => {
     return appointments
       .filter((a) => {
-        if (a.date !== CLINIC_TODAY) return false;
+        if (a.date !== today) return false;
         if (selectedDeptFilter && a.department !== selectedDeptFilter) return false;
         if (queueFilter !== 'All' && a.status !== queueFilter) return false;
         return true;
       })
       .sort((a, b) => a.time.localeCompare(b.time));
-  }, [appointments, queueFilter, selectedDeptFilter]);
+  }, [appointments, today, queueFilter, selectedDeptFilter]);
+
+  const upcomingList = useMemo(() => {
+    return appointments
+      .filter((a) => a.date >= today && ['Booked', 'Confirmed', 'Pending'].includes(a.status))
+      .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
+      .slice(0, 5);
+  }, [appointments, today]);
+
+  const recentRegistrations = useMemo(() => {
+    return [...patients]
+      .sort((a, b) => (b.registeredAt || '').localeCompare(a.registeredAt || ''))
+      .slice(0, 4);
+  }, [patients]);
+
+  const recentCancellations = useMemo(() => {
+    return appointments
+      .filter((a) => a.status === 'Cancelled')
+      .sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`))
+      .slice(0, 4);
+  }, [appointments]);
 
   const deptStats = useMemo(() => {
     return DEPARTMENTS.map((dept) => {
@@ -83,7 +109,7 @@ export default function AdminDashboard() {
   }, [appointments]);
 
   const todayActivityData = useMemo(() => {
-    const todayAll = appointments.filter((a) => a.date === CLINIC_TODAY);
+    const todayAll = appointments.filter((a) => a.date === today);
     const completed = todayAll.filter((a) => a.status === 'Completed').length;
     const confirmedBooked = todayAll.filter((a) =>
       ['Confirmed', 'Booked'].includes(a.status)
@@ -99,17 +125,17 @@ export default function AdminDashboard() {
       { name: 'Pending', value: pending, color: '#F59E0B' },
       { name: 'Cancelled', value: cancelled, color: '#EF4444' },
     ];
-  }, [appointments]);
+  }, [appointments, today]);
 
   const kpiCards = [
     {
       label: "Today's Appointments",
       value: kpis.todayCount,
-      trend: '+12% vs 7d avg',
+      trend: `${kpis.bookedSlotsToday} booked / ${kpis.availableSlotsToday} open`,
       description: 'Scheduled outpatient slots today',
       icon: CalendarClock,
       iconBg: 'bg-[#CCFBF1]/70 text-[#0D9488]',
-      to: '/calendar',
+      to: '/admin/calendar',
     },
     {
       label: 'Total Registered Patients',
@@ -118,25 +144,25 @@ export default function AdminDashboard() {
       description: 'Verified outpatient profiles',
       icon: Users,
       iconBg: 'bg-sky-50 text-sky-700',
-      to: '/patients',
+      to: '/admin/patients',
     },
     {
       label: 'Active Doctors',
       value: `${kpis.activeDoctors}/${kpis.totalDoctors}`,
-      trend: 'Available today',
-      description: 'Open consultation desks',
+      trend: `${kpis.totalDoctors} total specialists`,
+      description: 'Open consultation desks today',
       icon: Stethoscope,
       iconBg: 'bg-emerald-50 text-emerald-700',
-      to: '/doctors',
+      to: '/admin/doctors',
     },
     {
-      label: 'Cancelled Appointments',
-      value: kpis.cancelledCount,
-      trend: 'Tracked in ledger',
-      description: 'Total cancelled slots on file',
+      label: 'Completed / Cancelled',
+      value: `${kpis.completedCount} / ${kpis.cancelledCount}`,
+      trend: `${kpis.noShowRate}% no-show rate`,
+      description: 'Live SQLite outcome totals',
       icon: XCircle,
       iconBg: 'bg-rose-50 text-rose-700',
-      to: '/history?status=Cancelled',
+      to: '/admin/history?status=Cancelled',
     },
     {
       label: 'Upcoming Appointments',
@@ -145,22 +171,22 @@ export default function AdminDashboard() {
       description: 'Confirmed, booked & pending',
       icon: ClipboardCheck,
       iconBg: 'bg-indigo-50 text-[#6366F1]',
-      to: '/no-show',
+      to: '/admin/no-show',
     },
     {
       label: 'Department Utilization',
       value: `${kpis.utilizationPct}%`,
-      trend: '+4.8% vs target',
+      trend: `${kpis.availableSlotsToday} open slots today`,
       description: 'Daily slot capacity usage',
       icon: HeartPulse,
       iconBg: 'bg-amber-50 text-amber-700',
-      to: '/analytics',
+      to: '/admin/analytics',
     },
   ];
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      {/* Compact Professional Welcome Header */}
+      {/* Compact Welcome Header */}
       <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-card overflow-hidden">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 p-5 sm:p-6">
           <div className="flex items-center gap-4">
@@ -180,13 +206,13 @@ export default function AdminDashboard() {
               <div className="flex items-center gap-2 text-xs font-medium text-[#64748B]">
                 <span className="inline-flex items-center gap-1.5 text-[#0D9488] font-semibold">
                   <Calendar className="w-3.5 h-3.5" />
-                  {formatDisplayDate(CLINIC_TODAY)}
+                  {formatDisplayDate(today)} (IST)
                 </span>
                 <span>•</span>
-                <span>Outpatient Operations Command</span>
+                <span>Bengaluru Outpatient Operations</span>
               </div>
               <h2 className="font-display text-xl sm:text-2xl font-bold text-[#172B3A] mt-0.5">
-                Good morning, Admin
+                {greeting}, Admin
               </h2>
               <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
                 Here&apos;s what&apos;s happening across your clinic today.
@@ -197,7 +223,7 @@ export default function AdminDashboard() {
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               type="button"
-              onClick={() => navigate('/patients/register')}
+              onClick={() => navigate('/admin/patients/register')}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F7FAFA] text-[#172B3A] text-xs font-semibold transition-colors"
             >
               <UserPlus className="w-4 h-4 text-[#0D9488]" />
@@ -207,7 +233,7 @@ export default function AdminDashboard() {
               type="button"
               onClick={() => {
                 setBookingContext(null);
-                navigate('/book');
+                navigate('/admin/book');
               }}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-semibold shadow-sm transition-colors"
             >
@@ -218,7 +244,7 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* 6 Clickable KPI Summary Cards */}
+      {/* 6 Clickable KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
         {kpiCards.map((kpi) => {
           const Icon = kpi.icon;
@@ -244,7 +270,7 @@ export default function AdminDashboard() {
                 </div>
               </div>
               <div className="mt-3.5 pt-3 border-t border-slate-100 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0D9488]">
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0D9488] tabular-nums">
                   <TrendingUp className="w-3 h-3" />
                   {kpi.trend}
                 </span>
@@ -257,9 +283,8 @@ export default function AdminDashboard() {
         })}
       </div>
 
-      {/* Two-Column Analytics Section */}
+      {/* Charts Section */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        {/* Left: Department-wise Appointment Statistics (Clickable Bars) */}
         <div className="xl:col-span-7 bg-white rounded-xl border border-[#E2E8F0] shadow-card p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
@@ -281,11 +306,11 @@ export default function AdminDashboard() {
             )}
           </div>
 
-          <div className="h-[260px] w-full">
+          <div className="h-[275px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={deptStats}
-                margin={{ top: 8, right: 8, left: -20, bottom: 20 }}
+                margin={{ top: 8, right: 12, left: -12, bottom: 24 }}
                 onClick={(state) => {
                   const clickedName = state?.activePayload?.[0]?.payload?.fullName;
                   if (clickedName) {
@@ -298,6 +323,7 @@ export default function AdminDashboard() {
                 <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
                 <XAxis
                   dataKey="name"
+                  height={48}
                   tick={{ fontSize: 11, fill: '#64748B' }}
                   angle={-15}
                   textAnchor="end"
@@ -311,20 +337,8 @@ export default function AdminDashboard() {
                     fontSize: '12px',
                   }}
                 />
-                <Bar
-                  dataKey="completed"
-                  name="Completed"
-                  stackId="a"
-                  fill="#0D9488"
-                  cursor="pointer"
-                />
-                <Bar
-                  dataKey="upcoming"
-                  name="Upcoming"
-                  stackId="a"
-                  fill="#3B82F6"
-                  cursor="pointer"
-                />
+                <Bar dataKey="completed" name="Completed" stackId="a" fill="#0D9488" cursor="pointer" />
+                <Bar dataKey="upcoming" name="Upcoming" stackId="a" fill="#3B82F6" cursor="pointer" />
                 <Bar
                   dataKey="cancelled"
                   name="Cancelled/Missed"
@@ -338,14 +352,13 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Right: Today's Appointment Activity */}
         <div className="xl:col-span-5 bg-white rounded-xl border border-[#E2E8F0] shadow-card p-5 flex flex-col justify-between">
           <div>
             <h3 className="text-sm font-bold text-[#172B3A]">
               Today&apos;s Appointment Activity
             </h3>
             <p className="text-xs text-[#64748B] mt-0.5">
-              Live status distribution for {formatDisplayDate(CLINIC_TODAY)}
+              Live status distribution for {formatDisplayDate(today)}
             </p>
           </div>
 
@@ -397,6 +410,124 @@ export default function AdminDashboard() {
         </div>
       </div>
 
+      {/* Operational Snapshots: Upcoming, Recent Registrations, Recent Cancellations, Doctor Availability */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        {/* Recent Registrations */}
+        <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-card p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
+              Recent Registrations
+            </h3>
+            <button
+              type="button"
+              onClick={() => navigate('/admin/patients')}
+              className="text-[11px] font-semibold text-[#0D9488]"
+            >
+              All →
+            </button>
+          </div>
+          <div className="space-y-2.5">
+            {recentRegistrations.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => navigate(`/admin/patients/${p.id}`)}
+                className="w-full flex items-center justify-between gap-2 text-left hover:bg-[#F7FAFA] p-1.5 rounded-lg transition-colors"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <AvatarWithFallback src={p.avatar} name={p.fullName} size="xs" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-[#172B3A] truncate">{p.fullName}</p>
+                    <p className="text-[10px] text-[#64748B] truncate">{p.preferredDepartment}</p>
+                  </div>
+                </div>
+                <span className="text-[10px] text-[#64748B] tabular-nums shrink-0">
+                  {formatShortDate(p.registeredAt)}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Recent Cancellations */}
+        <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-card p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
+              Recent Cancellations
+            </h3>
+            <button
+              type="button"
+              onClick={() => navigate('/admin/history?status=Cancelled')}
+              className="text-[11px] font-semibold text-[#0D9488]"
+            >
+              All →
+            </button>
+          </div>
+          <div className="space-y-2.5">
+            {recentCancellations.length === 0 ? (
+              <p className="text-xs text-[#64748B] py-4 text-center">No cancellations</p>
+            ) : (
+              recentCancellations.map((a) => {
+                const pat = patients.find((p) => p.id === a.patientId);
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() => openAppointmentDrawer(a.id)}
+                    className="w-full flex items-center justify-between gap-2 text-left hover:bg-[#F7FAFA] p-1.5 rounded-lg transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-[#172B3A] truncate">
+                        {pat?.fullName || a.patientId}
+                      </p>
+                      <p className="text-[10px] text-[#64748B] truncate">{a.department}</p>
+                    </div>
+                    <span className="text-[10px] font-semibold text-rose-700 tabular-nums shrink-0">
+                      {formatShortDate(a.date)} {formatTime12h(a.time)}
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+
+        {/* Doctor Availability Overview */}
+        <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-card p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
+              Doctor Availability
+            </h3>
+            <button
+              type="button"
+              onClick={() => navigate('/admin/doctors')}
+              className="text-[11px] font-semibold text-[#0D9488]"
+            >
+              Manage →
+            </button>
+          </div>
+          <div className="space-y-2">
+            {doctors.slice(0, 4).map((d) => (
+              <button
+                key={d.id}
+                type="button"
+                onClick={() => navigate(`/admin/doctors/${d.id}`)}
+                className="w-full flex items-center justify-between gap-2 text-left hover:bg-[#F7FAFA] p-1.5 rounded-lg transition-colors"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-[#172B3A] truncate">{d.name}</p>
+                  <p className="text-[10px] text-[#64748B] truncate">{d.department}</p>
+                </div>
+                <StatusBadge
+                  status={d.available ? 'Available' : 'Cancelled'}
+                  label={d.available ? 'Available' : 'Off'}
+                />
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
       {/* Today's Appointment Queue */}
       <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-card overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -406,7 +537,7 @@ export default function AdminDashboard() {
               {selectedDeptFilter ? ` — ${selectedDeptFilter}` : ''}
             </h3>
             <p className="text-xs text-[#64748B] mt-0.5">
-              Click a patient name to view their profile, or click a row to open the appointment detail drawer.
+              {upcomingList.length} upcoming visits queued across departments • Click a row to manage
             </p>
           </div>
 
@@ -429,7 +560,7 @@ export default function AdminDashboard() {
             )}
             <button
               type="button"
-              onClick={() => navigate('/history')}
+              onClick={() => navigate('/admin/history')}
               className="ml-1 inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#CCFBF1]/60 text-[#115E59] hover:bg-[#CCFBF1] text-[11px] font-semibold"
             >
               View All <ArrowRight className="w-3 h-3" />
@@ -447,7 +578,7 @@ export default function AdminDashboard() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-[#F7FAFA] border-b border-[#E2E8F0] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-                  <th className="py-3 px-4">Time</th>
+                  <th className="py-3 px-4">Time (IST)</th>
                   <th className="py-3 px-4">Patient</th>
                   <th className="py-3 px-4">Doctor</th>
                   <th className="py-3 px-4">Department</th>
@@ -466,13 +597,13 @@ export default function AdminDashboard() {
                       className="hover:bg-[#F7FAFA] cursor-pointer transition-colors"
                     >
                       <td className="py-3 px-4 font-semibold text-[#172B3A] tabular-nums whitespace-nowrap">
-                        {formatTime12h(apt.time)}
+                        {formatTime12h(apt.time)} IST
                       </td>
                       <td
                         className="py-3 px-4"
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (pat) navigate(`/patients/${pat.id}`);
+                          if (pat) navigate(`/admin/patients/${pat.id}`);
                         }}
                       >
                         <div className="flex items-center gap-2.5 group">

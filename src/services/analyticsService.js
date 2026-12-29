@@ -1,12 +1,13 @@
-import { CLINIC_TODAY, DEPARTMENTS } from '../data/mockClinicData';
-import { addDaysToDate, computeNoShowRisk, formatShortDate } from '../utils/clinicHelpers';
+import { DEPARTMENTS } from '../data/mockClinicData';
+import { addDaysToDate, computeNoShowRisk, formatShortDate, getClinicTodayIST } from '../utils/clinicHelpers';
 
 export const analyticsService = {
   getUpcomingRiskQueue(appointments, patients, doctors) {
+    const today = getClinicTodayIST();
     return appointments
       .filter(
         (a) =>
-          a.date >= CLINIC_TODAY &&
+          a.date >= today &&
           ['Booked', 'Confirmed', 'Pending'].includes(a.status)
       )
       .map((apt) => ({
@@ -19,16 +20,17 @@ export const analyticsService = {
   },
 
   getDailyForecast(appointments, daysBack = 6, daysForward = 5) {
+    const today = getClinicTodayIST();
     const offsets = [];
     for (let i = -daysBack; i <= daysForward; i++) offsets.push(i);
     return offsets.map((offset) => {
-      const d = addDaysToDate(CLINIC_TODAY, offset);
+      const d = addDaysToDate(today, offset);
       const count = appointments.filter((a) => a.date === d).length;
       const isFuture = offset > 0;
       const baselineActual = Math.max(count, 2 + ((offset + 10) % 4));
       return {
         date: d,
-        label: formatShortDate(d).replace(', 2026', ''),
+        label: formatShortDate(d).replace(/,?\s*\d{4}$/, ''),
         actual: isFuture ? null : count || baselineActual,
         predicted: Math.max(4, (count || 3) + (offset % 2 === 0 ? 2 : 1)),
       };
@@ -51,4 +53,3 @@ export const analyticsService = {
     });
   },
 };
-

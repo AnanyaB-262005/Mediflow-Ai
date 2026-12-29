@@ -87,7 +87,7 @@ export default function PatientProfile() {
         action={
           <button
             type="button"
-            onClick={() => navigate('/patients')}
+            onClick={() => navigate('/admin/patients')}
             className="px-4 py-2 rounded-xl bg-[#0D9488] text-white text-xs font-semibold"
           >
             Back to Patients
@@ -163,7 +163,7 @@ export default function PatientProfile() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
-          onClick={() => navigate('/patients')}
+          onClick={() => navigate('/admin/patients')}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#64748B] hover:text-[#172B3A]"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -173,7 +173,7 @@ export default function PatientProfile() {
         <div className="flex items-center gap-2.5">
           <select
             value={patient.id}
-            onChange={(e) => navigate(`/patients/${e.target.value}`)}
+            onChange={(e) => navigate(`/admin/patients/${e.target.value}`)}
             className="px-3 py-2 text-xs font-semibold rounded-xl border border-[#E2E8F0] bg-white text-[#172B3A] focus:outline-none focus:border-[#0D9488]"
           >
             {patients.map((p) => (
@@ -190,7 +190,7 @@ export default function PatientProfile() {
                 patientId: patient.id,
                 department: patient.preferredDepartment,
               });
-              navigate('/book');
+              navigate('/admin/book');
             }}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-semibold shadow-sm transition-colors"
           >

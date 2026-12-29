@@ -1,0 +1,20 @@
+# Environment secrets & credentials (NEVER commit to Git)
+.env
+backend/.env
+*.local
+
+# Databases - never commit local database files
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Dependencies & build outputs
+node_modules/
+dist/
+backend/venv/
+__pycache__/
+*.pyc
+.pytest_cache/

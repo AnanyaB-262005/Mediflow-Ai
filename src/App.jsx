@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ClinicProvider } from './context/ClinicContext';
@@ -26,7 +26,7 @@ import PatientProfile from './pages/PatientProfile';
 import DoctorManagement from './pages/DoctorManagement';
 import DoctorProfile from './pages/DoctorProfile';
 import NoShowPrediction from './pages/NoShowPrediction';
-import Analytics from './pages/Analytics';
+import Analytics from './pages/AnalyticsWithHistory';
 import AIAssistant from './pages/AIAssistant';
 import Reports from './pages/Reports';
 import AdminSettings from './pages/admin/AdminSettings';

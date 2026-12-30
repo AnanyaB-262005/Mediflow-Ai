@@ -17,7 +17,13 @@ export default function PortalLanding() {
   const { isAuthenticated, role, authLoading } = useAuth();
 
   if (!authLoading && isAuthenticated) {
-    return <Navigate to={role === 'admin' ? '/admin/dashboard' : '/patient/dashboard'} replace />;
+    const dest =
+      role === 'admin'
+        ? '/admin/dashboard'
+        : role === 'doctor'
+        ? '/doctor/dashboard'
+        : '/patient/dashboard';
+    return <Navigate to={dest} replace />;
   }
 
   return (
@@ -46,14 +52,21 @@ export default function PortalLanding() {
             <button
               type="button"
               onClick={() => navigate('/patient/login')}
-              className="px-4 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F7FAFA] text-xs font-semibold text-[#172B3A]"
+              className="px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#F7FAFA] text-xs font-semibold text-[#172B3A]"
             >
               Patient Sign In
             </button>
             <button
               type="button"
+              onClick={() => navigate('/doctor/login')}
+              className="px-3.5 py-2 rounded-xl border border-[#0D9488]/40 bg-[#CCFBF1]/40 hover:bg-[#CCFBF1]/70 text-xs font-semibold text-[#115E59]"
+            >
+              Doctor Sign In
+            </button>
+            <button
+              type="button"
               onClick={() => navigate('/admin/login')}
-              className="px-4 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-semibold shadow-sm"
+              className="px-3.5 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-semibold shadow-sm"
             >
               Admin Portal
             </button>
@@ -77,9 +90,12 @@ export default function PortalLanding() {
                 Choose your dedicated portal below. Patients can register, book real-time available IST slots, and manage upcoming visits. Clinic administrators can coordinate schedules, attendance intelligence, demand forecasting, and operational reports.
               </p>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
                 {/* Patient Card */}
-                <div className="rounded-xl border border-[#E2E8F0] bg-[#F7FAFA] p-5 flex flex-col justify-between gap-4">
+                <div
+                  onClick={() => navigate('/patient/login')}
+                  className="rounded-xl border border-[#E2E8F0] hover:border-[#0D9488]/60 hover:shadow-sm bg-[#F7FAFA] p-5 flex flex-col justify-between gap-4 cursor-pointer transition-all text-left"
+                >
                   <div>
                     <div className="w-9 h-9 rounded-xl bg-[#CCFBF1] text-[#0D9488] flex items-center justify-center mb-3">
                       <CalendarClock className="w-5 h-5" />
@@ -94,24 +110,61 @@ export default function PortalLanding() {
                   <div className="flex flex-col gap-2">
                     <button
                       type="button"
-                      onClick={() => navigate('/patient/login')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate('/patient/login');
+                      }}
                       className="w-full py-2.5 px-4 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-semibold flex items-center justify-center gap-1.5"
                     >
                       Patient Login <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                     <button
                       type="button"
-                      onClick={() => navigate('/patient/register')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate('/patient/register');
+                      }}
                       className="w-full py-2 px-4 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-[#172B3A] text-xs font-semibold flex items-center justify-center gap-1.5"
                     >
                       <UserPlus className="w-3.5 h-3.5 text-[#0D9488]" />
-                      New Patient Registration
+                      New Registration
                     </button>
                   </div>
                 </div>
 
+                {/* Doctor Card */}
+                <div
+                  onClick={() => navigate('/doctor/login')}
+                  className="rounded-xl border border-[#E2E8F0] hover:border-[#0D9488]/60 hover:shadow-sm bg-[#F7FAFA] p-5 flex flex-col justify-between gap-4 cursor-pointer transition-all text-left"
+                >
+                  <div>
+                    <div className="w-9 h-9 rounded-xl bg-teal-50 text-[#0F766E] border border-[#0D9488]/20 flex items-center justify-center mb-3">
+                      <UserCheck className="w-5 h-5" />
+                    </div>
+                    <h3 className="font-display font-bold text-base text-[#172B3A]">
+                      Doctor Portal
+                    </h3>
+                    <p className="text-xs text-[#64748B] mt-1">
+                      View assigned appointments, manage daily attendance statuses, and submit schedule requests.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate('/doctor/login');
+                    }}
+                    className="w-full py-2.5 px-4 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+                  >
+                    Doctor Sign In <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
                 {/* Admin Card */}
-                <div className="rounded-xl border border-[#E2E8F0] bg-[#F7FAFA] p-5 flex flex-col justify-between gap-4">
+                <div
+                  onClick={() => navigate('/admin/login')}
+                  className="rounded-xl border border-[#E2E8F0] hover:border-[#0D9488]/60 hover:shadow-sm bg-[#F7FAFA] p-5 flex flex-col justify-between gap-4 cursor-pointer transition-all text-left"
+                >
                   <div>
                     <div className="w-9 h-9 rounded-xl bg-indigo-50 text-[#6366F1] flex items-center justify-center mb-3">
                       <UserCheck className="w-5 h-5" />
@@ -125,7 +178,10 @@ export default function PortalLanding() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => navigate('/admin/login')}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate('/admin/login');
+                    }}
                     className="w-full py-2.5 px-4 rounded-xl bg-[#172B3A] hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5"
                   >
                     Admin Operations Login <ArrowRight className="w-3.5 h-3.5" />

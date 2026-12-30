@@ -73,6 +73,11 @@ export const clinicApi = {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     }),
+  doctorLogin: (email, password) =>
+    apiRequest('/auth/doctor/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    }),
   patientRegister: (payload) =>
     apiRequest('/auth/patient/register', {
       method: 'POST',
@@ -117,6 +122,58 @@ export const clinicApi = {
     apiRequest(`/doctors/${id}/availability`, {
       method: 'PATCH',
       body: JSON.stringify(available === undefined ? {} : { available }),
+    }),
+  createDoctorPortalAccount: (doctorId, email, password) =>
+    apiRequest(`/admin/doctors/${encodeURIComponent(doctorId)}/account`, {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    }),
+  setDoctorPortalAccountStatus: (doctorId, payload) =>
+    apiRequest(`/admin/doctors/${encodeURIComponent(doctorId)}/account/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  getAdminScheduleRequests: (status = 'All') =>
+    apiRequest(`/admin/schedule-requests?status=${encodeURIComponent(status)}`),
+  decideScheduleRequest: (reqId, decision, adminNote = '') =>
+    apiRequest(`/admin/schedule-requests/${encodeURIComponent(reqId)}/decision`, {
+      method: 'POST',
+      body: JSON.stringify({ decision, adminNote }),
+    }),
+
+  // Doctor Portal Scoped APIs
+  getDoctorDashboard: () => apiRequest('/doctor/dashboard'),
+  getDoctorAppointments: (params = {}) => {
+    const q = new URLSearchParams();
+    if (params.scope) q.set('scope', params.scope);
+    if (params.date) q.set('date', params.date);
+    if (params.status) q.set('status', params.status);
+    if (params.q) q.set('q', params.q);
+    const qs = q.toString();
+    return apiRequest(`/doctor/appointments${qs ? `?${qs}` : ''}`);
+  },
+  getDoctorAppointmentDetail: (id) =>
+    apiRequest(`/doctor/appointments/${encodeURIComponent(id)}`),
+  updateDoctorAppointmentStatus: (id, status, note = '') =>
+    apiRequest(`/doctor/appointments/${encodeURIComponent(id)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, note }),
+    }),
+  getDoctorSchedule: (startDate = '') =>
+    apiRequest(`/doctor/schedule${startDate ? `?start_date=${encodeURIComponent(startDate)}` : ''}`),
+  submitDoctorScheduleRequest: (payload) =>
+    apiRequest('/doctor/schedule-requests', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  getDoctorNotifications: () => apiRequest('/doctor/notifications'),
+  markDoctorNotificationsRead: () =>
+    apiRequest('/doctor/notifications/mark-read', { method: 'POST' }),
+  getDoctorProfile: () => apiRequest('/doctor/profile'),
+  updateDoctorProfile: (payload) =>
+    apiRequest('/doctor/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
     }),
 
   // Appointments (Admin)

@@ -6,6 +6,7 @@ import ProtectedRoute from './components/auth/ProtectedRoute';
 import Sidebar from './components/Sidebar';
 import TopHeader from './components/TopHeader';
 import PatientLayout from './components/layout/PatientLayout';
+import DoctorLayout from './components/layout/DoctorLayout';
 import ToastContainer from './components/ui/ToastContainer';
 import AppointmentDetailDrawer from './components/appointments/AppointmentDetailDrawer';
 
@@ -13,6 +14,7 @@ import PortalLanding from './pages/auth/PortalLanding';
 import AdminLogin from './pages/auth/AdminLogin';
 import PatientLogin from './pages/auth/PatientLogin';
 import PatientRegister from './pages/auth/PatientRegister';
+import DoctorLogin from './pages/auth/DoctorLogin';
 
 import AdminDashboard from './pages/AdminDashboard';
 import AppointmentCalendar from './pages/AppointmentCalendar';
@@ -35,6 +37,12 @@ import PatientAppointments from './pages/patient/PatientAppointments';
 import PatientNotifications from './pages/patient/PatientNotifications';
 import PatientHelpFAQ from './pages/patient/PatientHelpFAQ';
 import PatientMyProfile from './pages/patient/PatientMyProfile';
+
+import DoctorDashboard from './pages/doctor/DoctorDashboard';
+import DoctorAppointments from './pages/doctor/DoctorAppointments';
+import DoctorSchedule from './pages/doctor/DoctorSchedule';
+import DoctorNotifications from './pages/doctor/DoctorNotifications';
+import DoctorMyProfile from './pages/doctor/DoctorProfile';
 
 function AdminLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -81,6 +89,7 @@ export default function App() {
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route path="/patient/login" element={<PatientLogin />} />
             <Route path="/patient/register" element={<PatientRegister />} />
+            <Route path="/doctor/login" element={<DoctorLogin />} />
 
             {/* Protected Admin Portal */}
             <Route
@@ -109,6 +118,24 @@ export default function App() {
               <Route path="help" element={<PatientHelpFAQ />} />
               <Route path="profile" element={<PatientMyProfile />} />
               <Route path="*" element={<Navigate to="/patient/dashboard" replace />} />
+            </Route>
+
+            {/* Protected Doctor Portal */}
+            <Route
+              path="/doctor"
+              element={
+                <ProtectedRoute requiredRole="doctor">
+                  <DoctorLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<Navigate to="/doctor/dashboard" replace />} />
+              <Route path="dashboard" element={<DoctorDashboard />} />
+              <Route path="appointments" element={<DoctorAppointments />} />
+              <Route path="schedule" element={<DoctorSchedule />} />
+              <Route path="notifications" element={<DoctorNotifications />} />
+              <Route path="profile" element={<DoctorMyProfile />} />
+              <Route path="*" element={<Navigate to="/doctor/dashboard" replace />} />
             </Route>
 
             {/* Fallback */}

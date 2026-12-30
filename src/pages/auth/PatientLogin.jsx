@@ -184,10 +184,15 @@ export default function PatientLogin() {
               </Link>
             </div>
             <div className="flex items-center justify-between">
-              <span>Clinic staff or coordinator?</span>
-              <Link to="/admin/login" className="font-semibold text-[#172B3A] hover:underline">
-                Admin Login →
-              </Link>
+              <span>Clinic staff or doctor?</span>
+              <div className="flex items-center gap-3">
+                <Link to="/doctor/login" className="font-semibold text-[#0F766E] hover:underline">
+                  Doctor Login →
+                </Link>
+                <Link to="/admin/login" className="font-semibold text-[#172B3A] hover:underline">
+                  Admin Login →
+                </Link>
+              </div>
             </div>
           </div>
         </div>

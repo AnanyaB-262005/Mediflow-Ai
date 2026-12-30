@@ -14,6 +14,7 @@ class User(Base):
     role = Column(String(32), nullable=False)  # 'admin' | 'patient'
     full_name = Column(String(160), nullable=False)
     patient_id = Column(String(64), ForeignKey('patients.id'), nullable=True)
+    doctor_id = Column(String(64), ForeignKey('doctors.id'), nullable=True)
     is_active = Column(Boolean, nullable=False, default=True)
     created_at = Column(String(40), nullable=False, default=lambda: datetime.now(timezone.utc).isoformat())
 
@@ -24,6 +25,7 @@ class User(Base):
             'role': self.role,
             'fullName': self.full_name,
             'patientId': self.patient_id,
+            'doctorId': self.doctor_id,
             'isActive': bool(self.is_active),
             'createdAt': self.created_at,
         }
@@ -246,8 +248,9 @@ class Notification(Base):
     time_label = Column(String(40), nullable=False, default='Just now')
     unread = Column(Boolean, nullable=False, default=True)
     type = Column(String(32), nullable=False, default='info')
-    target_role = Column(String(32), nullable=False, default='admin')  # 'admin' | 'patient' | 'all'
+    target_role = Column(String(32), nullable=False, default='admin')  # 'admin' | 'patient' | 'doctor' | 'all'
     patient_id = Column(String(64), nullable=True)
+    doctor_id = Column(String(64), nullable=True)
     appointment_id = Column(String(64), nullable=True)
     created_at = Column(String(40), nullable=False, default=lambda: datetime.now(timezone.utc).isoformat())
 
@@ -261,6 +264,7 @@ class Notification(Base):
             'type': self.type,
             'targetRole': self.target_role,
             'patientId': self.patient_id,
+            'doctorId': self.doctor_id,
             'appointmentId': self.appointment_id,
             'createdAt': self.created_at,
         }
@@ -367,4 +371,45 @@ class EmailLog(Base):
             'retryCount': self.retry_count,
             'isPermanentFailure': bool(self.is_permanent_failure),
             'dedupKey': self.dedup_key,
+        }
+
+
+class ScheduleChangeRequest(Base):
+    __tablename__ = 'schedule_requests'
+
+    id = Column(String(64), primary_key=True)
+    doctor_id = Column(String(64), ForeignKey('doctors.id'), nullable=False)
+    request_type = Column(String(48), nullable=False)  # UNAVAILABLE_DAY | AVAILABILITY_TOGGLE | SHIFT_CHANGE | WORKING_DAYS_CHANGE
+    requested_date = Column(String(20), nullable=False, default='')
+    requested_working_days_json = Column(Text, nullable=True)
+    requested_shift_start = Column(String(10), nullable=True)
+    requested_shift_end = Column(String(10), nullable=True)
+    requested_available = Column(Boolean, nullable=True)
+    reason = Column(Text, nullable=False, default='')
+    status = Column(String(24), nullable=False, default='Pending')  # Pending | Approved | Rejected
+    admin_note = Column(Text, nullable=False, default='')
+    reviewed_by = Column(String(120), nullable=True)
+    created_at = Column(String(40), nullable=False, default=lambda: datetime.now(timezone.utc).isoformat())
+    reviewed_at = Column(String(40), nullable=True)
+
+    def to_dict(self):
+        try:
+            days = json.loads(self.requested_working_days_json) if self.requested_working_days_json else None
+        except Exception:
+            days = None
+        return {
+            'id': self.id,
+            'doctorId': self.doctor_id,
+            'requestType': self.request_type,
+            'requestedDate': self.requested_date or '',
+            'requestedWorkingDays': days,
+            'requestedShiftStart': self.requested_shift_start or '',
+            'requestedShiftEnd': self.requested_shift_end or '',
+            'requestedAvailable': self.requested_available,
+            'reason': self.reason,
+            'status': self.status,
+            'adminNote': self.admin_note or '',
+            'reviewedBy': self.reviewed_by or '',
+            'createdAt': self.created_at,
+            'reviewedAt': self.reviewed_at or '',
         }

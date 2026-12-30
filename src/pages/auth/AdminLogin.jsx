@@ -127,7 +127,9 @@ export default function AdminLogin() {
           </form>
 
           <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-[#64748B]">
-            <span>Looking for Patient Portal?</span>
+            <Link to="/doctor/login" className="font-semibold text-[#0F766E] hover:underline">
+              ← Doctor Portal
+            </Link>
             <Link to="/patient/login" className="font-semibold text-[#0D9488] hover:underline">
               Patient Login →
             </Link>

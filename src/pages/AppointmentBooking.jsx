@@ -221,29 +221,26 @@ export default function AppointmentBooking() {
                   className="flex items-center gap-2 text-left"
                 >
                   <span
-                    className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center transition-colors ${
-                      done
-                        ? 'bg-[#0D9488] text-white'
-                        : active
+                    className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center transition-colors ${done
+                      ? 'bg-[#0D9488] text-white'
+                      : active
                         ? 'bg-[#0D9488] text-white ring-4 ring-[#CCFBF1]'
                         : 'bg-slate-100 text-[#64748B]'
-                    }`}
+                      }`}
                   >
                     {done ? <Check className="w-3.5 h-3.5" /> : s.num}
                   </span>
                   <span
-                    className={`text-xs font-semibold ${
-                      active || done ? 'text-[#172B3A]' : 'text-[#64748B]'
-                    }`}
+                    className={`text-xs font-semibold ${active || done ? 'text-[#172B3A]' : 'text-[#64748B]'
+                      }`}
                   >
                     {s.label}
                   </span>
                 </button>
                 {idx < STEPS.length - 1 && (
                   <div
-                    className={`flex-1 h-0.5 mx-3 ${
-                      step > s.num ? 'bg-[#0D9488]' : 'bg-[#E2E8F0]'
-                    }`}
+                    className={`flex-1 h-0.5 mx-3 ${step > s.num ? 'bg-[#0D9488]' : 'bg-[#E2E8F0]'
+                      }`}
                   />
                 )}
               </React.Fragment>
@@ -298,11 +295,10 @@ export default function AppointmentBooking() {
                         handleDepartmentChange(p.preferredDepartment);
                       }
                     }}
-                    className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
-                      selected
-                        ? 'border-[#0D9488] bg-[#CCFBF1]/30 ring-1 ring-[#0D9488]'
-                        : 'border-[#E2E8F0] hover:bg-[#F7FAFA]'
-                    }`}
+                    className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${selected
+                      ? 'border-[#0D9488] bg-[#CCFBF1]/30 ring-1 ring-[#0D9488]'
+                      : 'border-[#E2E8F0] hover:bg-[#F7FAFA]'
+                      }`}
                   >
                     <AvatarWithFallback src={p.avatar} name={p.fullName} size="sm" />
                     <div className="min-w-0 flex-1">
@@ -338,11 +334,10 @@ export default function AppointmentBooking() {
                   key={dept}
                   type="button"
                   onClick={() => handleDepartmentChange(dept)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
-                    department === dept
-                      ? 'bg-[#0D9488] text-white border-[#0D9488]'
-                      : 'bg-white text-[#64748B] border-[#E2E8F0] hover:bg-[#F7FAFA]'
-                  }`}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${department === dept
+                    ? 'bg-[#0D9488] text-white border-[#0D9488]'
+                    : 'bg-white text-[#64748B] border-[#E2E8F0] hover:bg-[#F7FAFA]'
+                    }`}
                 >
                   {dept}
                 </button>
@@ -361,13 +356,12 @@ export default function AppointmentBooking() {
                       setDoctorId(doc.id);
                       setTime('');
                     }}
-                    className={`flex items-center gap-3.5 p-4 rounded-xl border text-left transition-all ${
-                      !doc.available
-                        ? 'bg-slate-50 border-slate-200 opacity-60 cursor-not-allowed'
-                        : selected
+                    className={`flex items-center gap-3.5 p-4 rounded-xl border text-left transition-all ${!doc.available
+                      ? 'bg-slate-50 border-slate-200 opacity-60 cursor-not-allowed'
+                      : selected
                         ? 'border-[#0D9488] bg-[#CCFBF1]/30 ring-1 ring-[#0D9488]'
                         : 'border-[#E2E8F0] hover:border-[#0D9488]/60'
-                    }`}
+                      }`}
                   >
                     <AvatarWithFallback src={doc.photo} name={doc.name} size="md" />
                     <div className="min-w-0 flex-1">
@@ -440,13 +434,12 @@ export default function AppointmentBooking() {
                       disabled={unavailable}
                       onClick={() => setTime(slot)}
                       title={pastSlot ? 'Past time slot (IST)' : occupied ? 'Already booked' : 'Available'}
-                      className={`py-2.5 px-2 rounded-xl text-xs font-semibold tabular-nums border transition-all flex items-center justify-center gap-1 ${
-                        unavailable
-                          ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed line-through'
-                          : isSelected
+                      className={`py-2.5 px-2 rounded-xl text-xs font-semibold tabular-nums border transition-all flex items-center justify-center gap-1 ${unavailable
+                        ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed line-through'
+                        : isSelected
                           ? 'bg-[#0D9488] border-[#0D9488] text-white shadow-sm'
                           : 'bg-white border-[#0D9488]/60 text-[#0D9488] hover:bg-[#CCFBF1]/40'
-                      }`}
+                        }`}
                     >
                       {unavailable && <Lock className="w-3 h-3 shrink-0" />}
                       {formatTime12h(slot)}
@@ -597,8 +590,8 @@ export default function AppointmentBooking() {
               {submitting
                 ? 'Saving...'
                 : mode === 'reschedule'
-                ? 'Confirm Reschedule'
-                : 'Confirm Booking'}
+                  ? 'Confirm Reschedule'
+                  : 'Confirm Booking'}
             </button>
           )}
         </div>

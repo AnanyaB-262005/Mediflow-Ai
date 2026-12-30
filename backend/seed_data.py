@@ -351,8 +351,15 @@ def _safe_migrate_schema():
             alter_statements.append("ALTER TABLE notifications ADD COLUMN target_role VARCHAR(32) NOT NULL DEFAULT 'admin'")
         if 'patient_id' not in cols:
             alter_statements.append('ALTER TABLE notifications ADD COLUMN patient_id VARCHAR(64)')
+        if 'doctor_id' not in cols:
+            alter_statements.append('ALTER TABLE notifications ADD COLUMN doctor_id VARCHAR(64)')
         if 'appointment_id' not in cols:
             alter_statements.append('ALTER TABLE notifications ADD COLUMN appointment_id VARCHAR(64)')
+
+    if 'users' in existing_tables:
+        cols = {c['name'] for c in inspector.get_columns('users')}
+        if 'doctor_id' not in cols:
+            alter_statements.append('ALTER TABLE users ADD COLUMN doctor_id VARCHAR(64)')
 
     if 'appointments' in existing_tables:
         cols = {c['name'] for c in inspector.get_columns('appointments')}

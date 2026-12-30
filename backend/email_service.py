@@ -25,6 +25,8 @@ VALID_EMAIL_TYPES = {
     'REMINDER_2_HOURS',
     'MANUAL_REMINDER',
     'SMTP_TEST',
+    'DOCTOR_SCHEDULE_DECISION',
+    'DOCTOR_APPOINTMENT_NOTICE',
 }
 
 
@@ -231,6 +233,68 @@ def render_email_template(email_type: str, payload: dict) -> tuple[str, str, str
             + "<p style='font-size:13px;color:#475569;'>If you are unable to attend, please reschedule or cancel in advance via the <strong>MediFlow AI Patient Portal</strong> so the slot can assist another patient.</p>"
         )
         return subject, text, _render_html_shell(banner_title, f'Appointment {apt_id}', body, clinic_name, clinic_address, clinic_phone, clinic_email)
+
+    if email_type == 'DOCTOR_SCHEDULE_DECISION':
+        decision = str(payload.get('decision') or 'Updated')
+        req_type = str(payload.get('requestType') or 'Schedule Request')
+        admin_note = str(payload.get('adminNote') or '')
+        subject = f'Schedule Request {decision} – MediFlow AI'
+        text = (
+            f"Hello {doctor_name},\n\n"
+            f"Your administrative schedule request ({req_type}) has been marked: {decision}.\n"
+            + (f"Scheduled/Affected Date: {apt_date}\n" if apt_date else '')
+            + (f"Admin Note: {admin_note}\n" if admin_note else '')
+            + "\nSign in to the MediFlow AI Doctor Portal → My Schedule to review your updated shift roster."
+        )
+        body = (
+            f"<p>Hello <strong>{edoc}</strong>,</p>"
+            f"<p>Clinic Administration has reviewed your schedule change request.</p>"
+            + details_table([
+                ('Request Type', req_type),
+                ('Decision', decision),
+                ('Date / Shift', f"{apt_date} {payload.get('shiftRange', '')}".strip() or 'Profile Roster'),
+                ('Admin Note', admin_note or 'Reviewed by Operations Desk'),
+            ])
+        )
+        return subject, text, _render_html_shell(
+            f'Schedule Request {decision}',
+            'Doctor Portal Operational Update',
+            body,
+            clinic_name,
+            clinic_address,
+            clinic_phone,
+            clinic_email,
+        )
+
+    if email_type == 'DOCTOR_APPOINTMENT_NOTICE':
+        event_label = str(payload.get('eventLabel') or 'Appointment Schedule Update')
+        subject = f'{event_label} ({apt_id}) – MediFlow AI'
+        text = (
+            f"Hello {doctor_name},\n\n"
+            f"{event_label} for your outpatient schedule:\n"
+            f"Appointment ID: {apt_id}\nPatient: {patient_name}\n"
+            f"Date & Time: {apt_date} at {apt_time}\nDepartment: {department} ({room})\nStatus: {status}"
+        )
+        body = (
+            f"<p>Hello <strong>{edoc}</strong>,</p>"
+            f"<p>{html.escape(event_label)} on your outpatient schedule:</p>"
+            + details_table([
+                ('Appointment ID', apt_id),
+                ('Patient', patient_name),
+                ('Department', f'{department} • {room}' if room else department),
+                ('Date & Time', f'{apt_date} at {apt_time}'),
+                ('Status', status),
+            ])
+        )
+        return subject, text, _render_html_shell(
+            event_label,
+            f'Appointment {apt_id}',
+            body,
+            clinic_name,
+            clinic_address,
+            clinic_phone,
+            clinic_email,
+        )
 
     # SMTP_TEST
     subject = 'MediFlow AI – SMTP Configuration Test'

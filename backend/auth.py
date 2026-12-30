@@ -24,6 +24,7 @@ def create_access_token(user: User) -> str:
         'role': user.role,
         'email': user.email,
         'patient_id': user.patient_id,
+        'doctor_id': user.doctor_id,
     })
 
 

@@ -17,21 +17,23 @@ export default function ProtectedRoute({ requiredRole, children }) {
   }
 
   if (!isAuthenticated) {
-    return (
-      <Navigate
-        to={requiredRole === 'admin' ? '/admin/login' : '/patient/login'}
-        replace
-      />
-    );
+    const loginPath =
+      requiredRole === 'admin'
+        ? '/admin/login'
+        : requiredRole === 'doctor'
+        ? '/doctor/login'
+        : '/patient/login';
+    return <Navigate to={loginPath} replace />;
   }
 
   if (requiredRole && role !== requiredRole) {
-    return (
-      <Navigate
-        to={role === 'admin' ? '/admin/dashboard' : '/patient/dashboard'}
-        replace
-      />
-    );
+    const homePath =
+      role === 'admin'
+        ? '/admin/dashboard'
+        : role === 'doctor'
+        ? '/doctor/dashboard'
+        : '/patient/dashboard';
+    return <Navigate to={homePath} replace />;
   }
 
   return children;
